@@ -1,0 +1,5 @@
+{
+  "name": "AI Headshot Pro",
+  "description": "Generate professional headshots from casual selfies using Gemini 2.5 Flash Image.",
+  "requestFramePermissions": ["camera"]
+}
