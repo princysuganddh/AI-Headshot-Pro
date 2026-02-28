@@ -166,6 +166,7 @@ export const translations = {
     photographicRealism: 'Photographic Realism',
     filmGrain: 'Film Grain',
     rawLook: 'Raw / Unedited Look',
+    getApiKeyHere: 'Get your API key here',
   },
   ar: {
     appName: 'مصور الذكاء الاصطناعي',
@@ -332,6 +333,7 @@ export const translations = {
     photographicRealism: 'الواقعية الفوتوغرافية',
     filmGrain: 'حبيبات الفيلم',
     rawLook: 'مظهر خام / غير معدل',
+    getApiKeyHere: 'احصل على مفتاح API الخاص بك من هنا',
   }
 };
 

@@ -97,6 +97,14 @@ export function Header() {
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
                 {t('apiKeyDesc')}
+                <a 
+                  href="https://aistudio.google.com/app/apikey" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="block mt-2 text-zinc-900 dark:text-zinc-100 font-medium underline underline-offset-2 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors"
+                >
+                  {t('getApiKeyHere')}
+                </a>
               </p>
               <input
                 type="password"
