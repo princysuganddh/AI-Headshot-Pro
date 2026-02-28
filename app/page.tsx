@@ -75,6 +75,10 @@ export default function Page() {
     setTeethWhitening,
     eyeBrightening,
     setEyeBrightening,
+    filmGrain,
+    setFilmGrain,
+    realismLevel,
+    setRealismLevel,
     isTeamMode,
     setIsTeamMode,
     teamStyleConfig,
@@ -177,6 +181,8 @@ export default function Page() {
                     skinSmoothing={skinSmoothing} setSkinSmoothing={setSkinSmoothing}
                     teethWhitening={teethWhitening} setTeethWhitening={setTeethWhitening}
                     eyeBrightening={eyeBrightening} setEyeBrightening={setEyeBrightening}
+                    filmGrain={filmGrain} setFilmGrain={setFilmGrain}
+                    realismLevel={realismLevel} setRealismLevel={setRealismLevel}
                     isTeamMode={isTeamMode} setIsTeamMode={setIsTeamMode}
                     teamStyleConfig={teamStyleConfig}
                     lockTeamStyle={lockTeamStyle}

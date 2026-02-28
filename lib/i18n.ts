@@ -163,6 +163,9 @@ export const translations = {
     cinematicLighting: 'Cinematic Lighting',
     subtleSmile: 'Subtle Smile',
     inpaintDefaultPrompt: 'Regenerate the masked area to seamlessly blend with the rest of the image, improving details and fixing any artifacts.',
+    photographicRealism: 'Photographic Realism',
+    filmGrain: 'Film Grain',
+    rawLook: 'Raw / Unedited Look',
   },
   ar: {
     appName: 'مصور الذكاء الاصطناعي',
@@ -326,6 +329,9 @@ export const translations = {
     cinematicLighting: 'إضاءة سينمائية',
     subtleSmile: 'ابتسامة خفيفة',
     inpaintDefaultPrompt: 'أعد إنشاء المنطقة المحددة لتندمج بسلاسة مع بقية الصورة، مع تحسين التفاصيل وإصلاح أي عيوب.',
+    photographicRealism: 'الواقعية الفوتوغرافية',
+    filmGrain: 'حبيبات الفيلم',
+    rawLook: 'مظهر خام / غير معدل',
   }
 };
 

@@ -52,6 +52,8 @@ export function useHeadshotGenerator() {
   const [skinSmoothing, setSkinSmoothing] = useState(0);
   const [teethWhitening, setTeethWhitening] = useState(0);
   const [eyeBrightening, setEyeBrightening] = useState(0);
+  const [filmGrain, setFilmGrain] = useState(0);
+  const [realismLevel, setRealismLevel] = useState(0);
   
   // Team Mode States
   const [isTeamMode, setIsTeamMode] = useState(false);
@@ -78,6 +80,8 @@ export function useHeadshotGenerator() {
       skinSmoothing,
       teethWhitening,
       eyeBrightening,
+      filmGrain,
+      realismLevel,
       referenceImage
     };
     setTeamStyleConfig(config);
@@ -105,6 +109,8 @@ export function useHeadshotGenerator() {
     setSkinSmoothing(0);
     setTeethWhitening(0);
     setEyeBrightening(0);
+    setFilmGrain(0);
+    setRealismLevel(0);
     setReferenceImage(null);
     setWardrobeImage(null);
   };
@@ -150,9 +156,11 @@ export function useHeadshotGenerator() {
       `Skin Smoothing: ${settings.skinSmoothing}%`,
       `Teeth Whitening: ${settings.teethWhitening}%`,
       `Eye Brightening: ${settings.eyeBrightening}%`,
-      `Background Blur: ${settings.backgroundBlur}%`,
+      `Background Blur: ${settings.backgroundBlur > 0 ? `optical depth of field, realistic bokeh, shot at f/${(100 - settings.backgroundBlur) / 10 + 1.2}` : 'sharp background'}`,
       `Lighting Warmth: ${settings.lightingWarmth}`,
-      "Ensure high quality, photorealistic, 8k resolution, sharp focus, professional lighting."
+      settings.filmGrain > 0 ? `ISO ${settings.filmGrain * 16}, visible film grain, analog noise, 35mm photography` : '',
+      settings.realismLevel > 50 ? `Shot on Sony A7R IV, 85mm lens, raw photo, unedited, documentary photography, visible skin texture, microscopic pores, natural skin blemishes, slight facial asymmetry` : '',
+      settings.realismLevel > 50 ? `CRITICAL: Do NOT airbrush the skin. Avoid plastic, CGI, rendered, or overly smooth aesthetics. The image must look like an unedited raw photograph.` : 'Ensure high quality, photorealistic, 8k resolution, sharp focus, professional lighting.'
     ].filter(Boolean).join(". ");
 
     // Call API
@@ -255,7 +263,7 @@ export function useHeadshotGenerator() {
           selectedBackground, customBackgroundText, selectedRatio, selectedEyewear, customEyewearText,
           selectedHairstyle, customHairstyleText, selectedPose, customPoseText, selectedLighting,
           customLightingText, lightingDirection, appearanceHints, backgroundBlur, lightingWarmth,
-          expressionIntensity, skinSmoothing, teethWhitening, eyeBrightening
+          expressionIntensity, skinSmoothing, teethWhitening, eyeBrightening, filmGrain, realismLevel
         };
 
         const result = await generateSingleImage(queue[i].originalImage!, teamStyleConfig, configToUse);
@@ -467,6 +475,8 @@ export function useHeadshotGenerator() {
         skinSmoothing,
         teethWhitening,
         eyeBrightening,
+        filmGrain,
+        realismLevel,
         referenceImage,
         wardrobeImage
       };
@@ -563,6 +573,10 @@ export function useHeadshotGenerator() {
         prompt += `Background should have extreme blur, completely out of focus. `;
       }
 
+      if (config.backgroundBlur > 0) {
+        prompt += `Use optical depth of field, realistic bokeh, shot at f/${(100 - config.backgroundBlur) / 10 + 1.2}. `;
+      }
+
       // Lighting Warmth Logic (-50 to 50)
       if (config.lightingWarmth < -20) {
         prompt += `Lighting should be cool, crisp, with slight bluish tones. `;
@@ -596,7 +610,17 @@ export function useHeadshotGenerator() {
         prompt += `Subtly enhance and brighten the eyes to make them look sharp and engaging. `;
       }
       
-      prompt += `High quality, professional lighting, photorealistic, 8k resolution. Maintain the facial features and identities of all people in the photo exactly, but change their clothing to match the professional style and change the background. Ensure natural skin tones and avoid artificial smoothing or over-retouching.`;
+      if (config.filmGrain > 0) {
+        prompt += `ISO ${config.filmGrain * 16}, visible film grain, analog noise, 35mm photography. `;
+      }
+
+      if (config.realismLevel > 50) {
+        prompt += `Shot on Sony A7R IV, 85mm lens, raw photo, unedited, documentary photography, visible skin texture, microscopic pores, natural skin blemishes, slight facial asymmetry. CRITICAL: Do NOT airbrush the skin. Avoid plastic, CGI, rendered, or overly smooth aesthetics. The image must look like an unedited raw photograph. `;
+      } else {
+        prompt += `High quality, professional lighting, photorealistic, 8k resolution. `;
+      }
+
+      prompt += `Maintain the facial features and identities of all people in the photo exactly, but change their clothing to match the professional style and change the background. Ensure natural skin tones and avoid artificial smoothing or over-retouching.`;
 
       const parts: any[] = [
         {
@@ -1053,6 +1077,10 @@ export function useHeadshotGenerator() {
     setTeethWhitening,
     eyeBrightening,
     setEyeBrightening,
+    filmGrain,
+    setFilmGrain,
+    realismLevel,
+    setRealismLevel,
     isTeamMode,
     setIsTeamMode,
     teamStyleConfig,

@@ -12,6 +12,9 @@ export const STYLES = [
   { id: 'scifi', name: 'Sci-Fi Futurism', description: 'Neon accents, holographic elements, high-tech atmosphere' },
   { id: 'cyberpunk', name: 'Cyberpunk', description: 'Neon lights, rainy city, futuristic gritty aesthetic' },
   { id: 'fantasy', name: 'High Fantasy', description: 'Ethereal lighting, magical atmosphere, fantasy attire' },
+  { id: 'candid-smartphone', name: 'Candid Smartphone', description: 'Mimics a modern smartphone portrait mode, natural and approachable' },
+  { id: 'vintage-film', name: '35mm Vintage Film', description: 'Analog photography aesthetic, Kodak Portra colors, natural halation' },
+  { id: 'raw-documentary', name: 'Raw Documentary', description: 'Unedited, photojournalistic style, natural window light, highly realistic' },
   { id: 'custom', name: 'Custom Style...', description: 'Describe your own unique style' },
 ];
 
