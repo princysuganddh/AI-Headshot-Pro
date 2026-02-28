@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 import NextImage from 'next/image';
 import { ImageData } from '@/lib/types';
+import { useLanguage } from './LanguageContext';
 
 interface InpaintCanvasProps {
   image: ImageData;
@@ -9,6 +10,7 @@ interface InpaintCanvasProps {
 }
 
 export function InpaintCanvas({ image, onMaskChange, brushSize = 40, showMask = true }: InpaintCanvasProps & { showMask?: boolean }) {
+  const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -155,7 +157,7 @@ export function InpaintCanvas({ image, onMaskChange, brushSize = 40, showMask = 
       />
       <div className="absolute top-4 left-4 bg-black/50 dark:bg-black/70 backdrop-blur-md text-white px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 pointer-events-none" style={{ zIndex: 20 }}>
         <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-        Draw over areas to edit
+        {t('drawTip')}
       </div>
     </div>
   );

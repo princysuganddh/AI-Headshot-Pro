@@ -2,81 +2,84 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Download, Linkedin, Twitter, Instagram, Facebook, Youtube, Github, MessageCircle, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { ImageData } from '@/lib/types';
+import { useLanguage } from './LanguageContext';
 
 interface SocialExportModalProps {
   image: ImageData;
   onClose: () => void;
 }
 
-const EXPORT_OPTIONS = [
+const getExportOptions = (t: any) => [
   {
     id: 'original',
-    name: 'Original (High Res)',
+    name: t('originalHighRes'),
     icon: ImageIcon,
-    description: 'Full resolution generated image',
+    description: t('originalHighResDesc'),
     width: null,
     height: null,
   },
   {
     id: 'linkedin',
-    name: 'LinkedIn Profile',
+    name: t('linkedinProfile'),
     icon: Linkedin,
-    description: 'Optimized for LinkedIn (400x400)',
+    description: t('linkedinProfileDesc'),
     width: 400,
     height: 400,
   },
   {
     id: 'twitter',
-    name: 'X (Twitter) Profile',
+    name: t('twitterProfile'),
     icon: Twitter,
-    description: 'Optimized for X (400x400)',
+    description: t('twitterProfileDesc'),
     width: 400,
     height: 400,
   },
   {
     id: 'instagram',
-    name: 'Instagram Profile',
+    name: t('instagramProfile'),
     icon: Instagram,
-    description: 'Optimized for Instagram (320x320)',
+    description: t('instagramProfileDesc'),
     width: 320,
     height: 320,
   },
   {
     id: 'facebook',
-    name: 'Facebook Profile',
+    name: t('facebookProfile'),
     icon: Facebook,
-    description: 'Optimized for Facebook (180x180)',
+    description: t('facebookProfileDesc'),
     width: 180,
     height: 180,
   },
   {
     id: 'youtube',
-    name: 'YouTube Channel',
+    name: t('youtubeChannel'),
     icon: Youtube,
-    description: 'Optimized for YouTube (800x800)',
+    description: t('youtubeChannelDesc'),
     width: 800,
     height: 800,
   },
   {
     id: 'whatsapp',
-    name: 'WhatsApp Profile',
+    name: t('whatsappProfile'),
     icon: MessageCircle,
-    description: 'Optimized for WhatsApp (500x500)',
+    description: t('whatsappProfileDesc'),
     width: 500,
     height: 500,
   },
   {
     id: 'github',
-    name: 'GitHub Profile',
+    name: t('githubProfile'),
     icon: Github,
-    description: 'Optimized for GitHub (500x500)',
+    description: t('githubProfileDesc'),
     width: 500,
     height: 500,
   },
 ];
 
 export function SocialExportModal({ image, onClose }: SocialExportModalProps) {
+  const { t } = useLanguage();
   const [isExporting, setIsExporting] = useState<string | null>(null);
+  const EXPORT_OPTIONS = getExportOptions(t);
 
   const handleExport = async (option: typeof EXPORT_OPTIONS[0]) => {
     setIsExporting(option.id);
@@ -133,7 +136,7 @@ export function SocialExportModal({ image, onClose }: SocialExportModalProps) {
 
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Failed to export image. Please try again.');
+      alert(t('exportFailed'));
     } finally {
       setIsExporting(null);
     }
@@ -156,8 +159,8 @@ export function SocialExportModal({ image, onClose }: SocialExportModalProps) {
       >
         <div className="flex items-center justify-between p-6 border-b border-zinc-100 dark:border-zinc-800">
           <div>
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Export Headshot</h3>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Choose a format for your new profile picture</p>
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{t('exportHeadshot')}</h3>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('exportHeadshotDesc')}</p>
           </div>
           <button 
             onClick={onClose}
@@ -203,7 +206,7 @@ export function SocialExportModal({ image, onClose }: SocialExportModalProps) {
         
         <div className="p-4 bg-zinc-50 dark:bg-zinc-900/50 border-t border-zinc-100 dark:border-zinc-800 text-center">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Images are automatically cropped and optimized for each platform&apos;s requirements.
+            {t('exportAutoCropDesc')}
           </p>
         </div>
       </motion.div>

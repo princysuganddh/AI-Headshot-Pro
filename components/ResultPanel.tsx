@@ -140,7 +140,19 @@ export function ResultPanel({
       {/* Main Stage Area */}
       <div className="flex-1 relative w-full h-full flex items-center justify-center p-4 md:p-8 overflow-hidden bg-zinc-100/50 dark:bg-zinc-950/50 group">
         <AnimatePresence mode="wait">
-          {faceValidationWarning ? (
+          {error ? (
+            <motion.div 
+              key="error"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="bg-white dark:bg-zinc-900 p-8 rounded-3xl shadow-2xl max-w-md text-center border border-red-200 dark:border-red-900/50"
+            >
+              <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Oops! Something went wrong</h3>
+              <p className="text-zinc-600 dark:text-zinc-400 mb-6 leading-relaxed">{error}</p>
+            </motion.div>
+          ) : faceValidationWarning ? (
             <motion.div 
               key="warning"
               initial={{ opacity: 0, scale: 0.9 }}
@@ -423,6 +435,14 @@ export function ResultPanel({
               >
                 <Zap className="w-4 h-4" />
                 <span className="hidden sm:inline">Upscale</span>
+              </button>
+              <button
+                onClick={handleDownload}
+                className="bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-5 py-3.5 rounded-2xl text-sm font-medium hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors shadow-lg shadow-zinc-900/10 shrink-0 flex items-center gap-2"
+                title="Download Original"
+              >
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">Download</span>
               </button>
               <button 
                 onClick={() => setIsExportModalOpen(true)}

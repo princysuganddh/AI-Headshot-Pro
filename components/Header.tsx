@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Camera, Key, X, Moon, Sun, Settings2 } from 'lucide-react';
+import { Camera, Key, X, Moon, Sun, Settings2, Languages } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useLanguage } from './LanguageContext';
 
 export function Header() {
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [apiKey, setApiKey] = useState('');
@@ -45,24 +47,34 @@ export function Header() {
           <Camera className="w-5 h-5" />
         </div>
         <h1 className="font-semibold text-lg tracking-tight text-zinc-900 dark:text-zinc-100">
-          Headshot AI
+          {t('appName')}
         </h1>
       </div>
 
       <div className="flex items-center gap-2">
         {mounted && (
-          <button
-            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            className="p-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
-            title="Toggle Theme"
-          >
-            {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
+          <>
+            <button
+              onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
+              className="px-3 py-1.5 text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-2"
+              title={t('language')}
+            >
+              <Languages className="w-3.5 h-3.5" />
+              <span>{language === 'en' ? 'العربية' : 'English'}</span>
+            </button>
+            <button
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              className="p-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+              title={t('toggleTheme')}
+            >
+              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </>
         )}
         <button 
           onClick={handleSelectKey}
           className="p-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
-          title="API Key Settings"
+          title={t('apiKeySettings')}
         >
           <Settings2 className="w-4 h-4" />
         </button>
@@ -78,13 +90,13 @@ export function Header() {
               className="bg-white dark:bg-zinc-900 rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-zinc-200 dark:border-zinc-800"
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">API Configuration</h3>
+                <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{t('apiConfig')}</h3>
                 <button onClick={() => setShowModal(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
-                Enter your Gemini API key for advanced features.
+                {t('apiKeyDesc')}
               </p>
               <input
                 type="password"
@@ -102,13 +114,13 @@ export function Header() {
                   }}
                   className="px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                 >
-                  Clear
+                  {t('clear')}
                 </button>
                 <button 
                   onClick={saveKey}
                   className="px-4 py-1.5 text-xs font-medium text-white dark:text-zinc-900 bg-zinc-900 dark:bg-zinc-100 rounded-full hover:bg-zinc-800 dark:hover:bg-zinc-200"
                 >
-                  Save
+                  {t('save')}
                 </button>
               </div>
             </motion.div>

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Settings2, User, Image as ImageIcon, Sliders, P
 import { ATTIRE_OPTIONS, COLOR_OPTIONS, ASPECT_RATIOS, BACKGROUND_OPTIONS, EYEWEAR_OPTIONS, HAIRSTYLE_OPTIONS, POSE_OPTIONS, LIGHTING_PRESETS } from '@/lib/constants';
 import { motion, AnimatePresence } from 'motion/react';
 import { ImageData } from '@/lib/types';
+import { useLanguage } from './LanguageContext';
 
 interface CustomizationPanelProps {
   selectedAttire: string;
@@ -170,6 +171,7 @@ export function CustomizationPanel({
   setWardrobeImage,
   handleWardrobeUpload
 }: CustomizationPanelProps) {
+  const { t } = useLanguage();
   const [openSection, setOpenSection] = useState<string | null>('subject');
 
   const toggleSection = (section: string) => {
@@ -190,8 +192,8 @@ export function CustomizationPanel({
               <Users className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Team Consistency</h3>
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-medium">Corporate Engine</p>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t('teamConsistency')}</h3>
+              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-medium">{t('corporateEngine')}</p>
             </div>
           </div>
           {isTeamMode ? (
@@ -200,7 +202,7 @@ export function CustomizationPanel({
               className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
             >
               <Unlock className="w-3 h-3" />
-              UNLOCK STYLE
+              {t('unlockStyle')}
             </button>
           ) : (
             <button 
@@ -208,7 +210,7 @@ export function CustomizationPanel({
               className="text-[10px] font-bold text-zinc-900 dark:text-zinc-100 hover:underline flex items-center gap-1"
             >
               <Lock className="w-3 h-3" />
-              LOCK CURRENT STYLE
+              {t('lockStyle')}
             </button>
           )}
         </div>
@@ -217,7 +219,7 @@ export function CustomizationPanel({
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-100/50 dark:bg-emerald-900/30 px-3 py-2 rounded-xl">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Style locked. Every new upload will now match this exact professional look.</span>
+              <span>{t('styleLocked')}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               <span className="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-[10px] rounded-md text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
@@ -233,7 +235,7 @@ export function CustomizationPanel({
           </div>
         ) : (
           <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-            Configure your ideal corporate style once, then lock it to ensure every team member&apos;s headshot looks perfectly consistent.
+            {t('teamConsistencyDesc')}
           </p>
         )}
       </div>
@@ -241,14 +243,14 @@ export function CustomizationPanel({
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-2">
           <Settings2 className="w-4 h-4" />
-          3. Customization
+          3. {t('styleSettings')}
         </h2>
         <button 
           onClick={onReset}
           disabled={isTeamMode}
           className="text-[10px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 px-2 py-1 rounded-md transition-colors disabled:opacity-30"
         >
-          Reset All
+          {t('resetAll')}
         </button>
       </div>
       
@@ -256,7 +258,7 @@ export function CustomizationPanel({
         
         {/* Virtual Wardrobe Section */}
         <div>
-          <SectionHeader id="wardrobe" title="Virtual Wardrobe" icon={Shirt} isOpen={openSection === 'wardrobe'} onToggle={toggleSection} />
+          <SectionHeader id="wardrobe" title={t('virtualWardrobe')} icon={Shirt} isOpen={openSection === 'wardrobe'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'wardrobe' && (
               <motion.div
@@ -269,14 +271,14 @@ export function CustomizationPanel({
                 <div className="p-4 space-y-4 border-t border-zinc-100 dark:border-zinc-800/50">
                   <div className="bg-zinc-50 dark:bg-zinc-900/50 rounded-xl p-3 border border-zinc-200 dark:border-zinc-800">
                     <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-relaxed">
-                      Upload a photo of a specific outfit or piece of clothing to have the AI transfer it to your headshot.
+                      {t('wardrobeDesc')}
                     </p>
                     
                     {!wardrobeImage ? (
                       <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer group">
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
                           <Upload className="w-6 h-6 text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 mb-2" />
-                          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Upload Outfit Photo</p>
+                          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{t('uploadOutfit')}</p>
                         </div>
                         <input type="file" className="hidden" accept="image/*" onChange={handleWardrobeUpload} />
                       </label>
@@ -296,7 +298,7 @@ export function CustomizationPanel({
                           <X className="w-3 h-3" />
                         </button>
                         <div className="absolute bottom-0 inset-x-0 bg-black/50 backdrop-blur-sm py-1.5 px-2">
-                          <p className="text-[10px] text-white font-medium text-center">Outfit Locked</p>
+                          <p className="text-[10px] text-white font-medium text-center">{t('outfitLocked')}</p>
                         </div>
                       </div>
                     )}
@@ -305,7 +307,7 @@ export function CustomizationPanel({
                   {wardrobeImage && (
                     <div className="flex items-center gap-2 text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded-lg border border-amber-100 dark:border-amber-800/50">
                       <Zap className="w-3 h-3 shrink-0" />
-                      <span>This outfit will override the &quot;Attire&quot; selection below.</span>
+                      <span>{t('outfitOverride')}</span>
                     </div>
                   )}
                 </div>
@@ -316,7 +318,7 @@ export function CustomizationPanel({
 
         {/* Lighting Studio Section */}
         <div>
-          <SectionHeader id="lighting-studio" title="Lighting Studio" icon={Zap} isOpen={openSection === 'lighting-studio'} onToggle={toggleSection} />
+          <SectionHeader id="lighting-studio" title={t('lightingStudio')} icon={Zap} isOpen={openSection === 'lighting-studio'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'lighting-studio' && (
               <motion.div
@@ -328,7 +330,7 @@ export function CustomizationPanel({
               >
                 <div className="p-4 space-y-6 border-t border-zinc-100 dark:border-zinc-800/50">
                   <SelectWithCustom
-                    label="Lighting Preset"
+                    label={t('lightingPreset')}
                     icon={Sun}
                     options={LIGHTING_PRESETS}
                     selectedValue={selectedLighting}
@@ -339,7 +341,7 @@ export function CustomizationPanel({
                   />
 
                   <div className="space-y-3">
-                    <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">Light Direction</label>
+                    <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">{t('lightDirection')}</label>
                     <div className="flex bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
                       {(['left', 'center', 'right'] as const).map((dir) => (
                         <button
@@ -351,7 +353,7 @@ export function CustomizationPanel({
                               : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200'
                           }`}
                         >
-                          {dir.charAt(0).toUpperCase() + dir.slice(1)}
+                          {t(dir as any)}
                         </button>
                       ))}
                     </div>
@@ -387,7 +389,7 @@ export function CustomizationPanel({
                     />
 
                     <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[9px] text-zinc-500 uppercase tracking-widest font-bold">
-                      Studio Top View
+                      {t('studioTopView')}
                     </div>
                   </div>
                 </div>
@@ -398,7 +400,7 @@ export function CustomizationPanel({
 
         {/* AI Retouching Section */}
         <div>
-          <SectionHeader id="retouching" title="AI Retouching" icon={Sparkle} isOpen={openSection === 'retouching'} onToggle={toggleSection} />
+          <SectionHeader id="retouching" title={t('aiRetouching')} icon={Sparkle} isOpen={openSection === 'retouching'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'retouching' && (
               <motion.div
@@ -411,7 +413,7 @@ export function CustomizationPanel({
                 <div className="p-4 space-y-6 border-t border-zinc-100 dark:border-zinc-800/50">
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">Skin Smoothing</label>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">{t('skinSmoothing')}</label>
                       <span className="text-[10px] font-mono text-zinc-400">{skinSmoothing}%</span>
                     </div>
                     <input 
@@ -426,7 +428,7 @@ export function CustomizationPanel({
 
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">Teeth Whitening</label>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">{t('teethWhitening')}</label>
                       <span className="text-[10px] font-mono text-zinc-400">{teethWhitening}%</span>
                     </div>
                     <input 
@@ -441,7 +443,7 @@ export function CustomizationPanel({
 
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">Eye Brightening</label>
+                      <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">{t('eyeBrightening')}</label>
                       <span className="text-[10px] font-mono text-zinc-400">{eyeBrightening}%</span>
                     </div>
                     <input 
@@ -461,7 +463,7 @@ export function CustomizationPanel({
 
         {/* Style Reference Section */}
         <div>
-          <SectionHeader id="reference" title="Style Reference" icon={Palette} isOpen={openSection === 'reference'} onToggle={toggleSection} />
+          <SectionHeader id="reference" title={t('styleReference')} icon={Palette} isOpen={openSection === 'reference'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'reference' && (
               <motion.div
@@ -473,7 +475,7 @@ export function CustomizationPanel({
               >
                 <div className="p-4 space-y-4 border-t border-zinc-100 dark:border-zinc-800/50">
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                    Upload a photo to use as a style reference (e.g., a specific lighting setup, color grade, or vibe). The AI will try to match this aesthetic.
+                    {t('referenceDesc')}
                   </p>
                   
                   {referenceImage ? (
@@ -504,7 +506,7 @@ export function CustomizationPanel({
                       />
                       <div className="w-full border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-zinc-400 group-hover:border-zinc-400 dark:group-hover:border-zinc-500 group-hover:bg-zinc-50 dark:group-hover:bg-zinc-800/50 transition-all">
                         <Upload className="w-5 h-5 mb-1" />
-                        <span className="text-xs font-medium">Click to upload reference</span>
+                        <span className="text-xs font-medium">{t('clickToUploadRef')}</span>
                       </div>
                     </div>
                   )}
@@ -516,7 +518,7 @@ export function CustomizationPanel({
 
         {/* Subject Details Section */}
         <div>
-          <SectionHeader id="subject" title="Subject Details" icon={User} isOpen={openSection === 'subject'} onToggle={toggleSection} />
+          <SectionHeader id="subject" title={t('subjectDetails')} icon={User} isOpen={openSection === 'subject'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'subject' && (
               <motion.div
@@ -529,7 +531,7 @@ export function CustomizationPanel({
                 <div className="p-4 space-y-4 border-t border-zinc-100 dark:border-zinc-800/50">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <SelectWithCustom
-                      label="Attire"
+                      label={t('attire')}
                       icon={Palette}
                       options={ATTIRE_OPTIONS}
                       selectedValue={selectedAttire}
@@ -539,7 +541,7 @@ export function CustomizationPanel({
                     />
 
                     <SelectWithCustom
-                      label="Color Palette"
+                      label={t('colorPalette')}
                       icon={Palette}
                       options={COLOR_OPTIONS}
                       selectedValue={selectedColor}
@@ -549,7 +551,7 @@ export function CustomizationPanel({
                     />
 
                     <SelectWithCustom
-                      label="Hairstyle"
+                      label={t('hairstyle')}
                       icon={Scissors}
                       options={HAIRSTYLE_OPTIONS}
                       selectedValue={selectedHairstyle}
@@ -559,7 +561,7 @@ export function CustomizationPanel({
                     />
 
                     <SelectWithCustom
-                      label="Eyewear"
+                      label={t('eyewear')}
                       icon={Glasses}
                       options={EYEWEAR_OPTIONS}
                       selectedValue={selectedEyewear}
@@ -570,7 +572,7 @@ export function CustomizationPanel({
 
                     <div className="sm:col-span-2">
                       <SelectWithCustom
-                        label="Pose & Angle"
+                        label={t('pose')}
                         icon={Camera}
                         options={POSE_OPTIONS}
                         selectedValue={selectedPose}
@@ -584,7 +586,7 @@ export function CustomizationPanel({
                   <div className="space-y-1.5">
                     <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
                       <Settings2 className="w-3 h-3" />
-                      Appearance Hints
+                      {t('appearanceHints')}
                     </label>
                     <input 
                       type="text"
@@ -599,7 +601,7 @@ export function CustomizationPanel({
                     <div className="flex justify-between items-center">
                       <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
                         <Smile className="w-3 h-3" />
-                        Expression
+                        {t('expression')}
                       </label>
                     </div>
                     <input 
@@ -611,9 +613,9 @@ export function CustomizationPanel({
                       className="w-full h-1.5 bg-gradient-to-r from-zinc-300 dark:from-zinc-700 via-zinc-200 dark:via-zinc-600 to-amber-200 dark:to-amber-500 rounded-lg appearance-none cursor-pointer accent-zinc-900 dark:accent-zinc-100"
                     />
                     <div className="flex justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
-                      <span>Serious</span>
-                      <span>Subtle</span>
-                      <span>Big Smile</span>
+                      <span>{t('serious')}</span>
+                      <span>{t('subtle')}</span>
+                      <span>{t('bigSmile')}</span>
                     </div>
                   </div>
                 </div>
@@ -624,7 +626,7 @@ export function CustomizationPanel({
 
         {/* Environment Section */}
         <div>
-          <SectionHeader id="environment" title="Environment & Lighting" icon={ImageIcon} isOpen={openSection === 'environment'} onToggle={toggleSection} />
+          <SectionHeader id="environment" title={t('environmentLighting')} icon={ImageIcon} isOpen={openSection === 'environment'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'environment' && (
               <motion.div
@@ -636,7 +638,7 @@ export function CustomizationPanel({
               >
                 <div className="p-4 space-y-4 border-t border-zinc-100 dark:border-zinc-800/50">
                   <SelectWithCustom
-                    label="Background Environment"
+                    label={t('background')}
                     options={BACKGROUND_OPTIONS}
                     selectedValue={selectedBackground}
                     onSelectChange={setSelectedBackground}
@@ -648,7 +650,7 @@ export function CustomizationPanel({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Background Blur</label>
+                        <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{t('backgroundBlur')}</label>
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">{backgroundBlur}%</span>
                       </div>
                       <input 
@@ -660,14 +662,14 @@ export function CustomizationPanel({
                         className="w-full h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-zinc-900 dark:accent-zinc-100"
                       />
                       <div className="flex justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
-                        <span>Sharp</span>
-                        <span>Blurry</span>
+                        <span>{t('sharp')}</span>
+                        <span>{t('blurry')}</span>
                       </div>
                     </div>
 
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Lighting Warmth</label>
+                        <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{t('lightingWarmth')}</label>
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">{lightingWarmth > 0 ? '+' : ''}{lightingWarmth}</span>
                       </div>
                       <input 
@@ -679,8 +681,8 @@ export function CustomizationPanel({
                         className="w-full h-1.5 bg-gradient-to-r from-blue-200 dark:from-blue-900 via-zinc-200 dark:via-zinc-700 to-amber-200 dark:to-amber-900 rounded-lg appearance-none cursor-pointer accent-zinc-900 dark:accent-zinc-100"
                       />
                       <div className="flex justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
-                        <span>Cool</span>
-                        <span>Warm</span>
+                        <span>{t('cool')}</span>
+                        <span>{t('warm')}</span>
                       </div>
                     </div>
                   </div>
@@ -692,7 +694,7 @@ export function CustomizationPanel({
 
         {/* Settings Section */}
         <div>
-          <SectionHeader id="settings" title="Output Settings" icon={Sliders} isOpen={openSection === 'settings'} onToggle={toggleSection} />
+          <SectionHeader id="settings" title={t('outputSettings')} icon={Sliders} isOpen={openSection === 'settings'} onToggle={toggleSection} />
           <AnimatePresence initial={false}>
             {openSection === 'settings' && (
               <motion.div
@@ -704,7 +706,7 @@ export function CustomizationPanel({
               >
                 <div className="p-4 space-y-4 border-t border-zinc-100 dark:border-zinc-800/50">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Aspect Ratio</label>
+                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{t('aspectRatio')}</label>
                     <div className="relative">
                       <select 
                         value={selectedRatio}

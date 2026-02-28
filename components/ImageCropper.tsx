@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Check, X } from 'lucide-react';
 import { getCroppedImg } from '@/lib/cropUtils';
 import { ImageData } from '@/lib/types';
+import { useLanguage } from './LanguageContext';
 
 interface ImageCropperProps {
   image: ImageData;
@@ -13,6 +14,7 @@ interface ImageCropperProps {
 }
 
 export function ImageCropper({ image, aspectRatio, onCropComplete, onCancel }: ImageCropperProps) {
+  const { t } = useLanguage();
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
@@ -54,7 +56,7 @@ export function ImageCropper({ image, aspectRatio, onCropComplete, onCancel }: I
     >
       <div className="bg-zinc-900 dark:bg-zinc-950 rounded-3xl overflow-hidden w-full max-w-2xl flex flex-col shadow-2xl border border-zinc-800 dark:border-zinc-800/50">
         <div className="p-6 border-b border-zinc-800 dark:border-zinc-800/50 flex items-center justify-between">
-          <h3 className="text-white font-medium text-lg">Crop & Center Face</h3>
+          <h3 className="text-white font-medium text-lg">{t('cropTitle')}</h3>
           <button 
             onClick={onCancel}
             className="text-zinc-400 hover:text-white transition-colors p-2 rounded-full hover:bg-zinc-800 dark:hover:bg-zinc-800/50"
@@ -78,7 +80,7 @@ export function ImageCropper({ image, aspectRatio, onCropComplete, onCancel }: I
 
         <div className="p-6 bg-zinc-900 dark:bg-zinc-950 flex flex-col sm:flex-row items-center gap-6 justify-between">
           <div className="flex-1 w-full flex items-center gap-4">
-            <span className="text-zinc-400 text-sm font-medium">Zoom</span>
+            <span className="text-zinc-400 text-sm font-medium">{t('zoom')}</span>
             <input
               type="range"
               value={zoom}
@@ -96,17 +98,17 @@ export function ImageCropper({ image, aspectRatio, onCropComplete, onCancel }: I
               onClick={onCancel}
               className="flex-1 sm:flex-none px-6 py-3 rounded-full font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 dark:hover:bg-zinc-800/50 transition-colors"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               onClick={handleConfirm}
               disabled={isProcessing}
               className="flex-1 sm:flex-none px-6 py-3 rounded-full font-medium bg-white text-zinc-900 hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              {isProcessing ? 'Processing...' : (
+              {isProcessing ? t('processing') : (
                 <>
                   <Check className="w-4 h-4" />
-                  Confirm Crop
+                  {t('confirmCrop')}
                 </>
               )}
             </button>

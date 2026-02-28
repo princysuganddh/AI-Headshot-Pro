@@ -12,8 +12,10 @@ import { ImageCropper } from '@/components/ImageCropper';
 import { WebcamCapture } from '@/components/WebcamCapture';
 import { SessionHistory } from '@/components/SessionHistory';
 import { useHeadshotGenerator } from '@/hooks/useHeadshotGenerator';
+import { useLanguage } from '@/components/LanguageContext';
 
 export default function Page() {
+  const { t } = useLanguage();
   const {
     originalImage,
     croppedImage,
@@ -206,12 +208,12 @@ export default function Page() {
               {isGenerating ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Generating...
+                  {t('generating')}
                 </>
               ) : (
                 <>
                   <Wand2 className="w-5 h-5" />
-                  Generate Headshot
+                  {t('generateBtn')}
                 </>
               )}
             </motion.button>

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { motion } from 'motion/react';
 import { HistoryItem } from '@/lib/types';
 import { STYLES } from '@/lib/constants';
+import { useLanguage } from './LanguageContext';
 
 interface SessionHistoryProps {
   history: HistoryItem[];
@@ -10,12 +11,13 @@ interface SessionHistoryProps {
 }
 
 export function SessionHistory({ history, activeHistoryId, onSelect }: SessionHistoryProps) {
+  const { t } = useLanguage();
   if (history.length === 0) return null;
 
   return (
     <div className="w-full">
       <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-100 dark:border-zinc-800/50">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Recent Generations</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{t('recentGenerations')}</h3>
       </div>
       <div className="flex gap-3 overflow-x-auto p-3 snap-x scrollbar-thin scrollbar-thumb-zinc-200 dark:scrollbar-thumb-zinc-800">
         {history.map((item) => {

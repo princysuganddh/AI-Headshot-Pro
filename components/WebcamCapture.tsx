@@ -5,6 +5,7 @@ import Webcam from 'react-webcam';
 import Image from 'next/image';
 import { Camera, X, RefreshCw, Check, Info, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLanguage } from './LanguageContext';
 
 interface WebcamCaptureProps {
   onCapture: (image: string) => void;
@@ -12,6 +13,7 @@ interface WebcamCaptureProps {
 }
 
 export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
+  const { t } = useLanguage();
   const webcamRef = useRef<Webcam>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
@@ -55,8 +57,8 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-white">Pose Guide</h3>
-              <p className="text-xs text-zinc-400">Align yourself with the guide for best results</p>
+              <h3 className="text-lg font-semibold text-white">{t('poseGuide')}</h3>
+              <p className="text-xs text-zinc-400">{t('poseGuideDesc')}</p>
             </div>
           </div>
           <button 
@@ -111,7 +113,7 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
                   <div className="absolute bottom-24 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
                     <div className="bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 flex items-center gap-2">
                       <Info className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-medium text-white">Keep your eyes on the center line</span>
+                      <span className="text-xs font-medium text-white">{t('framingTip')}</span>
                     </div>
                   </div>
                 </div>
@@ -120,13 +122,13 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
               {error && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-zinc-950/80 backdrop-blur-sm">
                   <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
-                  <h4 className="text-white font-semibold mb-2">Camera Error</h4>
+                  <h4 className="text-white font-semibold mb-2">{t('cameraError')}</h4>
                   <p className="text-zinc-400 text-sm mb-6">{error}</p>
                   <button 
                     onClick={onClose}
                     className="px-6 py-2 bg-white text-black rounded-full font-medium"
                   >
-                    Go Back
+                    {t('goBack')}
                   </button>
                 </div>
               )}
@@ -147,7 +149,7 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
           {!isCameraReady && !error && !capturedImage && (
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <RefreshCw className="w-10 h-10 text-zinc-700 animate-spin mb-4" />
-              <p className="text-zinc-500 text-sm">Initializing Camera...</p>
+              <p className="text-zinc-500 text-sm">{t('initializingCamera')}</p>
             </div>
           )}
         </div>
@@ -181,14 +183,14 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
                 className="flex-1 py-4 rounded-2xl bg-zinc-900 text-white font-medium border border-zinc-800 hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
-                Retake
+                {t('retake')}
               </button>
               <button 
                 onClick={handleConfirm}
                 className="flex-1 py-4 rounded-2xl bg-white text-black font-bold hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2 shadow-xl shadow-white/10"
               >
                 <Check className="w-4 h-4" />
-                Use Photo
+                {t('usePhoto')}
               </button>
             </div>
           )}

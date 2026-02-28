@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Upload, RefreshCw, Camera } from 'lucide-react';
 import { ImageData } from '@/lib/types';
+import { useLanguage } from './LanguageContext';
 
 interface UploadSectionProps {
   originalImage: ImageData | null;
@@ -13,6 +14,7 @@ interface UploadSectionProps {
 }
 
 export function UploadSection({ originalImage, aspectRatio, handleFileUpload, onRecrop, onWebcamOpen, isTeamMode }: UploadSectionProps) {
+  const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -48,14 +50,14 @@ export function UploadSection({ originalImage, aspectRatio, handleFileUpload, on
   return (
     <section>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">1. Upload Selfie</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">1. {t('uploadTitle')}</h2>
         {onWebcamOpen && !originalImage && (
           <button 
             onClick={onWebcamOpen}
             className="text-[10px] font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 shadow-sm"
           >
             <Camera className="w-3 h-3" />
-            USE WEBCAM
+            {t('webcamTitle').toUpperCase()}
           </button>
         )}
       </div>
@@ -97,7 +99,7 @@ export function UploadSection({ originalImage, aspectRatio, handleFileUpload, on
             >
               <Upload className="w-10 h-10 mb-4" />
               <p className="font-medium text-zinc-900 dark:text-zinc-100 mb-1">
-                {isDragging ? 'Drop images here' : isTeamMode ? 'Click or drag to upload multiple photos' : 'Click or drag to upload'}
+                {isDragging ? t('uploadSubtitle') : isTeamMode ? t('addMore') : t('uploadSubtitle')}
               </p>
               <p className="text-sm">JPG, PNG up to 10MB {isTeamMode && '(Batch Supported)'}</p>
             </motion.div>
@@ -107,7 +109,7 @@ export function UploadSection({ originalImage, aspectRatio, handleFileUpload, on
         {originalImage && (
           <div className="absolute inset-0 bg-black/40 dark:bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-3">
             <span className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 px-4 py-2 rounded-full font-medium text-sm flex items-center gap-2 shadow-lg">
-              <RefreshCw className="w-4 h-4" /> Change Photo
+              <RefreshCw className="w-4 h-4" /> {t('clear')}
             </span>
             <div className="flex gap-2">
               {onRecrop && (

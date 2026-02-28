@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { STYLES } from '@/lib/constants';
 import { motion, AnimatePresence } from 'motion/react';
+import { useLanguage } from './LanguageContext';
 
 interface StyleSelectorProps {
   selectedStyle: string;
@@ -10,12 +11,13 @@ interface StyleSelectorProps {
 }
 
 export function StyleSelector({ selectedStyle, setSelectedStyle, customStyleText, setCustomStyleText }: StyleSelectorProps) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-3">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
-        <span>2. Choose Style</span>
+        <span>{t('chooseStyle')}</span>
         <span className="text-[10px] font-normal bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full text-zinc-500">
-          {STYLES.length} options
+          {STYLES.length} {t('options')}
         </span>
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -72,7 +74,7 @@ export function StyleSelector({ selectedStyle, setSelectedStyle, customStyleText
               type="text"
               value={customStyleText}
               onChange={(e) => setCustomStyleText(e.target.value)}
-              placeholder="e.g. Cyberpunk hacker in a neon-lit alleyway..."
+              placeholder={t('editPromptPlaceholder')}
               className="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 outline-none transition-all"
             />
           </motion.div>

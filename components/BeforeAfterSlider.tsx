@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import Image from 'next/image';
 import { ImageData } from '@/lib/types';
+import { useLanguage } from './LanguageContext';
 
 interface BeforeAfterSliderProps {
   originalImage: ImageData;
@@ -9,6 +10,7 @@ interface BeforeAfterSliderProps {
 }
 
 export function BeforeAfterSlider({ originalImage, generatedImage }: BeforeAfterSliderProps) {
+  const { t } = useLanguage();
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -111,10 +113,10 @@ export function BeforeAfterSlider({ originalImage, generatedImage }: BeforeAfter
 
       {/* Labels */}
       <div className="absolute top-4 left-4 bg-black/50 dark:bg-black/70 backdrop-blur-md text-white px-3 py-1.5 rounded-full text-xs font-medium tracking-wide shadow-lg pointer-events-none transition-opacity duration-200" style={{ opacity: sliderPosition > 20 ? 1 : 0 }}>
-        Original
+        {t('original')}
       </div>
       <div className="absolute top-4 right-4 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md text-zinc-900 dark:text-zinc-100 px-3 py-1.5 rounded-full text-xs font-medium tracking-wide shadow-lg pointer-events-none transition-opacity duration-200" style={{ opacity: sliderPosition < 80 ? 1 : 0 }}>
-        Generated
+        {t('generated')}
       </div>
     </div>
   );
