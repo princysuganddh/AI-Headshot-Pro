@@ -6,7 +6,9 @@ import {
   EYEWEAR_OPTIONS, 
   HAIRSTYLE_OPTIONS, 
   POSE_OPTIONS, 
-  LIGHTING_PRESETS 
+  LIGHTING_PRESETS,
+  CAMERA_PRESETS,
+  TEXTURE_OPTIONS
 } from '@/lib/constants';
 import { CustomizationState } from '@/types/customization';
 
@@ -32,6 +34,8 @@ export type PromptConfig = Pick<CustomizationState,
   'lightingWarmth' | 
   'filmGrain' | 
   'realismLevel' | 
+  'selectedCamera' | 
+  'selectedTexture' | 
   'referenceImage' | 
   'wardrobeImage'
 >;
@@ -65,6 +69,8 @@ export function extractPromptConfig(state: CustomizationState): PromptConfig {
     eyeBrightening: state.eyeBrightening,
     filmGrain: state.filmGrain,
     realismLevel: state.realismLevel,
+    selectedCamera: state.selectedCamera,
+    selectedTexture: state.selectedTexture,
     referenceImage: state.referenceImage,
     wardrobeImage: state.wardrobeImage
   };
@@ -206,12 +212,23 @@ export function constructHeadshotPrompt(config: PromptConfig): string {
   }
 
   // Realism & Camera Logic (The "Nano Banana" Upgrade)
+  const cameraObj = CAMERA_PRESETS.find(c => c.id === config.selectedCamera);
+  const textureObj = TEXTURE_OPTIONS.find(t => t.id === config.selectedTexture);
+
+  if (config.selectedCamera !== 'default' && cameraObj) {
+    prompt += `PHOTOGRAPHY SPECS: Shot on ${cameraObj.name}. ${cameraObj.description}. `;
+  }
+
+  if (config.selectedTexture !== 'smooth' && textureObj) {
+    prompt += `TEXTURE & DETAILS: ${textureObj.prompt}. `;
+  }
+
   if (config.realismLevel > 60) {
-    prompt += `PHOTOGRAPHY SPECS: Shot on Phase One XF IQ4 150MP, 85mm Schneider Kreuznach lens. Aperture f/2.8 for natural focus falloff. ISO 100. `;
-    prompt += `TEXTURE & DETAILS: Ultra-high frequency skin texture, visible pores, micro-contrast, natural skin scattering (subsurface scattering), slight facial asymmetry. The skin must NOT look plastic or airbrushed. `;
+    prompt += `Shot on Phase One XF IQ4 150MP. Aperture f/2.8 for natural focus falloff. ISO 100. `;
+    prompt += `Ultra-high frequency skin texture, visible pores, micro-contrast, natural skin scattering (subsurface scattering), slight facial asymmetry. The skin must NOT look plastic or airbrushed. `;
     prompt += `LIGHTING QUALITY: Soft, diffused lighting with natural catchlights in the eyes. Avoid harsh highlights. `;
   } else if (config.realismLevel > 30) {
-    prompt += `Shot on Sony A7R IV, 85mm G Master lens. High resolution, sharp focus on eyes. Natural skin texture. `;
+    prompt += `Shot on Sony A7R IV. High resolution, sharp focus on eyes. Natural skin texture. `;
   } else {
     prompt += `High quality professional headshot, 8k resolution, photorealistic. `;
   }

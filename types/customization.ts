@@ -35,6 +35,8 @@ export interface CustomizationState {
   // Photographic Realism
   filmGrain: number;
   realismLevel: number;
+  selectedCamera: string;
+  selectedTexture: string;
   
   // Team Mode
   isTeamMode: boolean;

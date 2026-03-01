@@ -43,6 +43,8 @@ const initialState = {
   
   filmGrain: 0,
   realismLevel: 0,
+  selectedCamera: 'default',
+  selectedTexture: 'smooth',
   
   isTeamMode: false,
   teamStyleConfig: null,
@@ -76,6 +78,8 @@ export const useCustomizationStore = create<CustomizationState>((set, get) => ({
       eyeBrightening: state.eyeBrightening,
       filmGrain: state.filmGrain,
       realismLevel: state.realismLevel,
+      selectedCamera: state.selectedCamera,
+      selectedTexture: state.selectedTexture,
       referenceImage: state.referenceImage
     };
     set({ teamStyleConfig: config, isTeamMode: true });

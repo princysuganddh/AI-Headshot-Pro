@@ -1,8 +1,9 @@
-import { Camera } from 'lucide-react';
+import { Camera, Aperture, Fingerprint } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../LanguageContext';
 import { useCustomizationStore } from '@/store/useCustomizationStore';
 import { SectionHeader } from './SharedComponents';
+import { CAMERA_PRESETS, TEXTURE_OPTIONS } from '@/lib/constants';
 
 export function RealismSection({ isOpen, onToggle }: { isOpen: boolean, onToggle: (id: string) => void }) {
   const { t } = useLanguage();
@@ -21,6 +22,56 @@ export function RealismSection({ isOpen, onToggle }: { isOpen: boolean, onToggle
             className="overflow-hidden"
           >
             <div className="p-4 space-y-6 border-t border-zinc-100 dark:border-zinc-800/50">
+              
+              {/* Camera Gear Selection */}
+              <div className="space-y-3">
+                <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
+                  <Aperture className="w-3 h-3" />
+                  Camera & Lens
+                </label>
+                <div className="grid grid-cols-1 gap-2">
+                  {CAMERA_PRESETS.map((camera) => (
+                    <button
+                      key={camera.id}
+                      onClick={() => store.setField('selectedCamera', camera.id)}
+                      className={`text-left px-3 py-2 rounded-lg text-xs transition-all border ${
+                        store.selectedCamera === camera.id
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 shadow-md'
+                          : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="font-medium">{camera.name}</div>
+                      <div className="text-[10px] opacity-70 mt-0.5">{camera.description}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Skin Texture Selection */}
+              <div className="space-y-3">
+                <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500 flex items-center gap-1.5">
+                  <Fingerprint className="w-3 h-3" />
+                  Skin Texture
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {TEXTURE_OPTIONS.map((texture) => (
+                    <button
+                      key={texture.id}
+                      onClick={() => store.setField('selectedTexture', texture.id)}
+                      className={`text-left px-3 py-2 rounded-lg text-xs transition-all border ${
+                        store.selectedTexture === texture.id
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 shadow-md'
+                          : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      <div className="font-medium">{texture.name}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="w-full h-px bg-zinc-100 dark:bg-zinc-800" />
+
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                   <label className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400 dark:text-zinc-500">{t('filmGrain') || 'Film Grain'}</label>
