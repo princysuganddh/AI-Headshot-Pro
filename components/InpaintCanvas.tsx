@@ -1,164 +1,188 @@
 import { useRef, useEffect, useState } from 'react';
 import NextImage from 'next/image';
+import { ZoomIn, ZoomOut, Maximize, Undo2, Redo2, Move } from 'lucide-react';
 import { ImageData } from '@/lib/types';
 import { useLanguage } from './LanguageContext';
+import { useInpaintCanvas } from '@/hooks/useInpaintCanvas';
 
 interface InpaintCanvasProps {
   image: ImageData;
   onMaskChange: (mask: string | null) => void;
   brushSize?: number;
+  showMask?: boolean;
+  key?: number; // Force re-mount on clear
 }
 
-export function InpaintCanvas({ image, onMaskChange, brushSize = 40, showMask = true }: InpaintCanvasProps & { showMask?: boolean }) {
+export function InpaintCanvas({ image, onMaskChange, brushSize = 40, showMask = true }: InpaintCanvasProps) {
   const { t } = useLanguage();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const [cursorPos, setCursorPos] = useState({ x: -100, y: -100 });
+  const [showCursor, setShowCursor] = useState(false);
 
+  // Load image dimensions
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    // Update canvas opacity based on showMask
-    canvas.style.opacity = showMask ? '0.7' : '0';
-  }, [showMask]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
     const img = new Image();
     img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
+      setDimensions({ width: img.width, height: img.height });
     };
     img.src = `data:${image.mimeType};base64,${image.data}`;
   }, [image]);
 
-  const getCoordinates = (e: React.MouseEvent | React.TouchEvent) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    
-    let clientX, clientY;
-    if ('touches' in e) {
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-    } else {
-      clientX = (e as React.MouseEvent).clientX;
-      clientY = (e as React.MouseEvent).clientY;
+  const {
+    canvasRef,
+    startDrawing,
+    draw,
+    stopDrawing,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    scale,
+    offset,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    isPanning
+  } = useInpaintCanvas({
+    width: dimensions.width,
+    height: dimensions.height,
+    onMaskChange,
+    brushSize
+  });
+
+  // Update cursor position
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect) {
+      setCursorPos({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      });
     }
-
-    const containerRatio = rect.width / rect.height;
-    const canvasRatio = canvas.width / canvas.height;
-    
-    let renderWidth = rect.width;
-    let renderHeight = rect.height;
-    let offsetX = 0;
-    let offsetY = 0;
-
-    if (containerRatio > canvasRatio) {
-      renderWidth = rect.height * canvasRatio;
-      offsetX = (rect.width - renderWidth) / 2;
-    } else {
-      renderHeight = rect.width / canvasRatio;
-      offsetY = (rect.height - renderHeight) / 2;
-    }
-
-    const scaleX = canvas.width / renderWidth;
-    const scaleY = canvas.height / renderHeight;
-
-    const x = (clientX - rect.left - offsetX) * scaleX;
-    const y = (clientY - rect.top - offsetY) * scaleY;
-
-    return { x, y };
+    draw(e);
   };
 
-  const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
-    setIsDrawing(true);
-    const coords = getCoordinates(e);
-    if (!coords) return;
-
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) {
-      ctx.beginPath();
-      ctx.moveTo(coords.x, coords.y);
-      ctx.fillStyle = 'rgba(255, 255, 255, 1)';
-      ctx.arc(coords.x, coords.y, brushSize / 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(coords.x, coords.y);
+  // Sync canvas opacity
+  useEffect(() => {
+    if (canvasRef.current) {
+      canvasRef.current.style.opacity = showMask ? '0.6' : '0';
     }
-  };
+  }, [showMask, canvasRef]);
 
-  const draw = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
-    if (!isDrawing) return;
-    const coords = getCoordinates(e);
-    if (!coords) return;
-
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) {
-      ctx.lineTo(coords.x, coords.y);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 1)';
-      ctx.lineWidth = brushSize;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    }
-  };
-
-  const stopDrawing = () => {
-    if (!isDrawing) return;
-    setIsDrawing(false);
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = canvas.width;
-      tempCanvas.height = canvas.height;
-      const tCtx = tempCanvas.getContext('2d');
-      if (tCtx) {
-        tCtx.fillStyle = 'black';
-        tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-        tCtx.drawImage(canvas, 0, 0);
-        onMaskChange(tempCanvas.toDataURL('image/png'));
-      }
-    }
-  };
+  if (!dimensions.width) return null;
 
   return (
-    <div ref={containerRef} className="relative w-full h-full flex items-center justify-center overflow-hidden rounded-xl bg-zinc-900 dark:bg-zinc-950">
-      {/* Base Image */}
-      <div className="absolute inset-0 w-full h-full">
+    <div 
+      ref={containerRef}
+      className="relative w-full h-full flex items-center justify-center overflow-hidden bg-zinc-900/50 dark:bg-zinc-950/50 select-none group"
+      onMouseEnter={() => setShowCursor(true)}
+      onMouseLeave={() => {
+        setShowCursor(false);
+        stopDrawing();
+      }}
+      onMouseMove={handleMouseMove}
+    >
+      {/* Zoom/Pan Controls */}
+      <div className="absolute top-4 right-4 flex flex-col gap-2 z-30">
+        <div className="bg-white/90 dark:bg-zinc-800/90 backdrop-blur-md rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-700 p-1 flex flex-col gap-1">
+          <button onClick={zoomIn} className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md text-zinc-700 dark:text-zinc-300" title="Zoom In">
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <button onClick={zoomOut} className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md text-zinc-700 dark:text-zinc-300" title="Zoom Out">
+            <ZoomOut className="w-4 h-4" />
+          </button>
+          <button onClick={resetZoom} className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md text-zinc-700 dark:text-zinc-300" title="Reset View">
+            <Maximize className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="bg-white/90 dark:bg-zinc-800/90 backdrop-blur-md rounded-lg shadow-lg border border-zinc-200 dark:border-zinc-700 p-1 flex flex-col gap-1">
+          <button 
+            onClick={undo} 
+            disabled={!canUndo}
+            className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md text-zinc-700 dark:text-zinc-300 disabled:opacity-30" 
+            title="Undo Mask"
+          >
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button 
+            onClick={redo} 
+            disabled={!canRedo}
+            className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-md text-zinc-700 dark:text-zinc-300 disabled:opacity-30" 
+            title="Redo Mask"
+          >
+            <Redo2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Instructions */}
+      <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md text-white px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 pointer-events-none z-30">
+        {isPanning ? (
+          <>
+            <Move className="w-3 h-3" />
+            <span>Panning Mode</span>
+          </>
+        ) : (
+          <>
+            <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <span>{t('drawTip') || 'Draw to mask area'} (Alt+Drag to Pan)</span>
+          </>
+        )}
+      </div>
+
+      {/* Transform Container */}
+      <div 
+        className="relative transition-transform duration-75 ease-out origin-center will-change-transform"
+        style={{
+          width: dimensions.width,
+          height: dimensions.height,
+          transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+          cursor: isPanning ? 'grabbing' : 'none' // Hide default cursor when drawing
+        }}
+      >
+        {/* Base Image */}
         <NextImage
           src={`data:${image.mimeType};base64,${image.data}`}
           alt="Base"
           fill
-          className="object-contain pointer-events-none"
+          className="object-contain pointer-events-none select-none"
           unoptimized
+          priority
+        />
+        
+        {/* Mask Canvas */}
+        <canvas
+          ref={canvasRef}
+          onMouseDown={startDrawing}
+          onMouseUp={stopDrawing}
+          onTouchStart={startDrawing}
+          onTouchMove={draw}
+          onTouchEnd={stopDrawing}
+          className="absolute inset-0 w-full h-full touch-none"
+          style={{ 
+            zIndex: 10,
+            imageRendering: 'pixelated' // Keep mask sharp
+          }}
         />
       </div>
-      <canvas
-        ref={canvasRef}
-        onMouseDown={startDrawing}
-        onMouseMove={draw}
-        onMouseUp={stopDrawing}
-        onMouseLeave={stopDrawing}
-        onTouchStart={startDrawing}
-        onTouchMove={draw}
-        onTouchEnd={stopDrawing}
-        className="absolute inset-0 w-full h-full object-contain cursor-crosshair touch-none opacity-70"
-        style={{ zIndex: 10 }}
-      />
-      <div className="absolute top-4 left-4 bg-black/50 dark:bg-black/70 backdrop-blur-md text-white px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 pointer-events-none" style={{ zIndex: 20 }}>
-        <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-        {t('drawTip')}
-      </div>
+
+      {/* Custom Brush Cursor (Outside transform container to stay consistent size relative to screen? No, should scale with zoom? No, brush size is relative to image pixels) */}
+      {/* Wait, if brushSize is 40px on image, and we zoom 2x, it should look like 80px on screen. */}
+      {/* The cursor should visually match the paint stroke. */}
+      {showCursor && !isPanning && (
+        <div 
+          className="absolute pointer-events-none rounded-full border border-white/80 bg-white/20 shadow-sm z-50"
+          style={{
+            left: cursorPos.x,
+            top: cursorPos.y,
+            width: brushSize * scale,
+            height: brushSize * scale,
+            transform: 'translate(-50%, -50%)',
+          }}
+        />
+      )}
     </div>
   );
 }
