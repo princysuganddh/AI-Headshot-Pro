@@ -1,0 +1,255 @@
+import { ImageData, HistoryItem } from '@/lib/types';
+import { useCustomizationStore } from '@/store/useCustomizationStore';
+import { constructHeadshotPrompt, extractPromptConfig } from '@/lib/services/promptService';
+import { validateFaceInImageClient } from '@/lib/services/faceDetectionService';
+import { 
+  generateHeadshotImage, 
+  editHeadshotImage, 
+  enhancePromptText, 
+  removeBackgroundImage 
+} from '@/lib/services/geminiService';
+import { downloadImage } from '@/lib/services/imageService';
+
+interface HeadshotState {
+  originalImage: ImageData | null;
+  croppedImage: ImageData | null;
+  generatedImage: ImageData | null;
+  activeHistoryId: string | null;
+  editPrompt: string;
+  history: HistoryItem[];
+}
+
+interface HeadshotSetters {
+  setGeneratedImage: (img: ImageData | null) => void;
+  setHistory: (history: HistoryItem[] | ((prev: HistoryItem[]) => HistoryItem[])) => void;
+  setActiveHistoryId: (id: string | null) => void;
+  setIsGenerating: (is: boolean) => void;
+  setLoadingMessage: (msg: string) => void;
+  setError: (err: string | null) => void;
+  setFaceValidationWarning: (msg: string | null) => void;
+  setIsEditing: (is: boolean) => void;
+  setEditPrompt: (prompt: string) => void;
+  setIsEnhancingPrompt: (is: boolean) => void;
+}
+
+export function useHeadshotActions(
+  state: HeadshotState,
+  setters: HeadshotSetters,
+  getApiKey: () => string
+) {
+  const store = useCustomizationStore();
+
+  const enhancePrompt = async () => {
+    if (!state.editPrompt.trim()) return;
+    
+    setters.setIsEnhancingPrompt(true);
+    try {
+      const enhanced = await enhancePromptText(getApiKey(), state.editPrompt);
+      setters.setEditPrompt(enhanced);
+    } catch (error) {
+      console.error("Failed to enhance prompt", error);
+    } finally {
+      setters.setIsEnhancingPrompt(false);
+    }
+  };
+
+  const generateHeadshot = async (bypassValidation = false) => {
+    const imageToUse = state.croppedImage || state.originalImage;
+    if (!imageToUse) return;
+
+    setters.setIsGenerating(true);
+    setters.setError(null);
+    setters.setFaceValidationWarning(null);
+
+    try {
+      if (!store.isTeamMode && !bypassValidation) {
+        setters.setLoadingMessage('Analyzing image...');
+        const validation = await validateFaceInImageClient(imageToUse);
+        
+        if (validation.isValid === false) {
+          setters.setFaceValidationWarning(validation.feedback);
+          setters.setIsGenerating(false);
+          return;
+        }
+      }
+
+      setters.setLoadingMessage('Crafting your professional look...');
+
+      const mergedState = store.isTeamMode && store.teamStyleConfig ? { ...store, ...store.teamStyleConfig } : store;
+      const config = extractPromptConfig(mergedState);
+      const prompt = constructHeadshotPrompt(config);
+
+      const newGeneratedImage = await generateHeadshotImage(
+        getApiKey(),
+        prompt,
+        imageToUse,
+        config.referenceImage,
+        config.wardrobeImage,
+        store.selectedRatio
+      );
+
+      setters.setGeneratedImage(newGeneratedImage);
+      
+      const newHistoryItem: HistoryItem = {
+        id: Date.now().toString(),
+        originalImage: imageToUse,
+        generatedImage: newGeneratedImage,
+        styleId: store.selectedStyle,
+        timestamp: Date.now(),
+        editStack: [newGeneratedImage],
+        editIndex: 0,
+      };
+      setters.setHistory(prev => [newHistoryItem, ...prev]);
+      setters.setActiveHistoryId(newHistoryItem.id);
+
+    } catch (err) {
+      console.error(err);
+      setters.setError(err instanceof Error ? err.message : 'Failed to generate headshot.');
+    } finally {
+      setters.setIsGenerating(false);
+    }
+  };
+
+  const editHeadshot = async (promptOverride?: string, maskDataUrl?: string) => {
+    const promptToUse = promptOverride || state.editPrompt;
+    if (!state.generatedImage || !promptToUse.trim()) return;
+
+    setters.setIsEditing(true);
+    setters.setError(null);
+
+    try {
+      const newGeneratedImage = await editHeadshotImage(
+        getApiKey(),
+        promptToUse,
+        state.generatedImage,
+        maskDataUrl
+      );
+
+      setters.setGeneratedImage(newGeneratedImage);
+      
+      if (state.activeHistoryId) {
+        setters.setHistory(prev => prev.map(item => {
+          if (item.id === state.activeHistoryId) {
+            const newStack = item.editStack.slice(0, item.editIndex + 1);
+            newStack.push(newGeneratedImage);
+            return {
+              ...item,
+              generatedImage: newGeneratedImage,
+              editStack: newStack,
+              editIndex: newStack.length - 1,
+            };
+          }
+          return item;
+        }));
+      }
+      
+      setters.setEditPrompt('');
+    } catch (err) {
+      console.error(err);
+      setters.setError(err instanceof Error ? err.message : 'Failed to edit headshot.');
+    } finally {
+      setters.setIsEditing(false);
+    }
+  };
+
+  const upscaleHeadshot = async () => {
+    if (!state.generatedImage) return;
+
+    setters.setIsGenerating(true);
+    setters.setLoadingMessage('Upscaling image...');
+    setters.setError(null);
+
+    try {
+      const prompt = "Upscale this image to 4k resolution. Enhance details, sharpen focus, and improve lighting while maintaining the exact composition and identity.";
+      
+      const newGeneratedImage = await editHeadshotImage(
+        getApiKey(),
+        prompt,
+        state.generatedImage
+      );
+
+      setters.setGeneratedImage(newGeneratedImage);
+      
+      if (state.activeHistoryId) {
+        setters.setHistory(prev => prev.map(item => {
+          if (item.id === state.activeHistoryId) {
+            const newStack = item.editStack.slice(0, item.editIndex + 1);
+            newStack.push(newGeneratedImage);
+            return {
+              ...item,
+              generatedImage: newGeneratedImage,
+              editStack: newStack,
+              editIndex: newStack.length - 1,
+            };
+          }
+          return item;
+        }));
+      }
+    } catch (err) {
+      console.error(err);
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      if (errorMessage.includes('Requested entity was not found')) {
+         // @ts-ignore
+         if (typeof window !== 'undefined' && window.aistudio) {
+           // @ts-ignore
+           await window.aistudio.openSelectKey();
+         }
+         setters.setError('API Key error. Please select a valid paid API key.');
+      } else {
+         setters.setError(errorMessage || 'Failed to upscale headshot.');
+      }
+    } finally {
+      setters.setIsGenerating(false);
+    }
+  };
+
+  const removeBackground = async () => {
+    const sourceImage = state.generatedImage || state.originalImage;
+    if (!sourceImage) return;
+
+    setters.setIsGenerating(true);
+    setters.setLoadingMessage('Removing background...');
+    setters.setError(null);
+
+    try {
+      const newImage = await removeBackgroundImage(getApiKey(), sourceImage);
+      setters.setGeneratedImage(newImage);
+      
+      if (state.activeHistoryId) {
+        setters.setHistory(prev => prev.map(item => {
+          if (item.id === state.activeHistoryId) {
+            const newStack = item.editStack.slice(0, item.editIndex + 1);
+            newStack.push(newImage);
+            return {
+              ...item,
+              generatedImage: newImage,
+              editStack: newStack,
+              editIndex: newStack.length - 1,
+            };
+          }
+          return item;
+        }));
+      }
+    } catch (err) {
+      console.error(err);
+      setters.setError(err instanceof Error ? err.message : 'Failed to remove background.');
+    } finally {
+      setters.setIsGenerating(false);
+    }
+  };
+
+  const handleDownload = () => {
+    if (state.generatedImage) {
+      downloadImage(state.generatedImage);
+    }
+  };
+
+  return {
+    enhancePrompt,
+    generateHeadshot,
+    editHeadshot,
+    upscaleHeadshot,
+    removeBackground,
+    handleDownload
+  };
+}

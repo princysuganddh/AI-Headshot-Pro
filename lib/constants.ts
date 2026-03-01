@@ -142,3 +142,18 @@ export const LIGHTING_PRESETS = [
   { id: 'harsh', name: 'Harsh Sunlight', description: 'Direct, bright sunlight with hard shadows' },
   { id: 'custom', name: 'Custom Lighting...', description: 'Describe your own lighting setup' },
 ];
+
+export const CAMERA_PRESETS = [
+  { id: 'default', name: 'Default (AI Choice)', description: 'Balanced standard lens' },
+  { id: '85mm', name: '85mm Portrait Lens', description: 'Flattering compression, creamy bokeh, ideal for headshots' },
+  { id: '35mm', name: '35mm Environmental', description: 'Wider angle, includes more context, storytelling feel' },
+  { id: '105mm', name: '105mm Macro', description: 'Extreme detail, intense focus on eyes and expression' },
+  { id: '50mm', name: '50mm Nifty Fifty', description: 'Natural human eye perspective, versatile and honest' },
+];
+
+export const TEXTURE_OPTIONS = [
+  { id: 'smooth', name: 'Smooth / Clean', prompt: 'smooth skin, clean digital look' },
+  { id: 'natural', name: 'Natural Texture', prompt: 'natural skin texture, visible pores, slight imperfections' },
+  { id: 'raw', name: 'Raw / Gritty', prompt: 'high frequency texture, micro-contrast, unretouched, raw file aesthetic' },
+  { id: 'film', name: 'Analog Film', prompt: 'film grain, halation, soft focus, Kodak Portra 400 emulation' },
+];

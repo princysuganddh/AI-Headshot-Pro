@@ -14,77 +14,18 @@ import { SessionHistory } from '@/components/SessionHistory';
 import { useHeadshotGenerator } from '@/hooks/useHeadshotGenerator';
 import { useLanguage } from '@/components/LanguageContext';
 
+import { useCustomizationStore } from '@/store/useCustomizationStore';
+
 export default function Page() {
   const { t } = useLanguage();
+  const store = useCustomizationStore();
   const {
     originalImage,
     croppedImage,
-    referenceImage,
-    setReferenceImage,
     isCropping,
     setIsCropping,
     isWebcamOpen,
     setIsWebcamOpen,
-    selectedStyle,
-    setSelectedStyle,
-    customStyleText,
-    setCustomStyleText,
-    selectedAttire,
-    setSelectedAttire,
-    customAttireText,
-    setCustomAttireText,
-    selectedColor,
-    setSelectedColor,
-    customColorText,
-    setCustomColorText,
-    selectedBackground,
-    setSelectedBackground,
-    customBackgroundText,
-    setCustomBackgroundText,
-    selectedRatio,
-    setSelectedRatio,
-    selectedEyewear,
-    setSelectedEyewear,
-    customEyewearText,
-    setCustomEyewearText,
-    selectedHairstyle,
-    setSelectedHairstyle,
-    customHairstyleText,
-    setCustomHairstyleText,
-    selectedPose,
-    setSelectedPose,
-    customPoseText,
-    setCustomPoseText,
-    selectedLighting,
-    setSelectedLighting,
-    customLightingText,
-    setCustomLightingText,
-    lightingDirection,
-    setLightingDirection,
-    appearanceHints,
-    setAppearanceHints,
-    backgroundBlur,
-    setBackgroundBlur,
-    lightingWarmth,
-    setLightingWarmth,
-    expressionIntensity,
-    setExpressionIntensity,
-    skinSmoothing,
-    setSkinSmoothing,
-    teethWhitening,
-    setTeethWhitening,
-    eyeBrightening,
-    setEyeBrightening,
-    filmGrain,
-    setFilmGrain,
-    realismLevel,
-    setRealismLevel,
-    isTeamMode,
-    setIsTeamMode,
-    teamStyleConfig,
-    lockTeamStyle,
-    unlockTeamStyle,
-    resetCustomization,
     generatedImage,
     history,
     activeHistoryId,
@@ -100,11 +41,7 @@ export default function Page() {
     error,
     handleFileUpload,
     handleWebcamCapture,
-    handleReferenceUpload,
-    handleWardrobeUpload,
     handleCropComplete,
-    wardrobeImage,
-    setWardrobeImage,
     generateHeadshot,
     editHeadshot,
     upscaleHeadshot,
@@ -134,11 +71,11 @@ export default function Page() {
         <div className="flex-1 px-6 pb-6 md:pb-24 space-y-8 md:overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-200 dark:scrollbar-thumb-zinc-800">
           <UploadSection 
             originalImage={croppedImage || originalImage} 
-            aspectRatio={selectedRatio}
+            aspectRatio={store.selectedRatio}
             handleFileUpload={handleFileUpload} 
             onRecrop={() => setIsCropping(true)}
             onWebcamOpen={() => setIsWebcamOpen(true)}
-            isTeamMode={isTeamMode}
+            isTeamMode={store.isTeamMode}
           />
 
           <AnimatePresence mode="wait">
@@ -151,50 +88,13 @@ export default function Page() {
               >
                 <div className="space-y-6">
                   <StyleSelector 
-                    selectedStyle={selectedStyle} 
-                    setSelectedStyle={setSelectedStyle} 
-                    customStyleText={customStyleText}
-                    setCustomStyleText={setCustomStyleText}
+                    selectedStyle={store.selectedStyle} 
+                    setSelectedStyle={(val: string) => store.setField('selectedStyle', val)} 
+                    customStyleText={store.customStyleText}
+                    setCustomStyleText={(val: string) => store.setField('customStyleText', val)}
                   />
                   
-                  <CustomizationPanel 
-                    selectedAttire={selectedAttire} setSelectedAttire={setSelectedAttire}
-                    customAttireText={customAttireText} setCustomAttireText={setCustomAttireText}
-                    selectedColor={selectedColor} setSelectedColor={setSelectedColor}
-                    customColorText={customColorText} setCustomColorText={setCustomColorText}
-                    selectedBackground={selectedBackground} setSelectedBackground={setSelectedBackground}
-                    customBackgroundText={customBackgroundText} setCustomBackgroundText={setCustomBackgroundText}
-                    selectedRatio={selectedRatio} setSelectedRatio={setSelectedRatio}
-                    selectedEyewear={selectedEyewear} setSelectedEyewear={setSelectedEyewear}
-                    customEyewearText={customEyewearText} setCustomEyewearText={setCustomEyewearText}
-                    selectedHairstyle={selectedHairstyle} setSelectedHairstyle={setSelectedHairstyle}
-                    customHairstyleText={customHairstyleText} setCustomHairstyleText={setCustomHairstyleText}
-                    selectedPose={selectedPose} setSelectedPose={setSelectedPose}
-                    customPoseText={customPoseText} setCustomPoseText={setCustomPoseText}
-                    selectedLighting={selectedLighting} setSelectedLighting={setSelectedLighting}
-                    customLightingText={customLightingText} setCustomLightingText={setCustomLightingText}
-                    lightingDirection={lightingDirection} setLightingDirection={setLightingDirection}
-                    appearanceHints={appearanceHints} setAppearanceHints={setAppearanceHints}
-                    backgroundBlur={backgroundBlur} setBackgroundBlur={setBackgroundBlur}
-                    lightingWarmth={lightingWarmth} setLightingWarmth={setLightingWarmth}
-                    expressionIntensity={expressionIntensity} setExpressionIntensity={setExpressionIntensity}
-                    skinSmoothing={skinSmoothing} setSkinSmoothing={setSkinSmoothing}
-                    teethWhitening={teethWhitening} setTeethWhitening={setTeethWhitening}
-                    eyeBrightening={eyeBrightening} setEyeBrightening={setEyeBrightening}
-                    filmGrain={filmGrain} setFilmGrain={setFilmGrain}
-                    realismLevel={realismLevel} setRealismLevel={setRealismLevel}
-                    isTeamMode={isTeamMode} setIsTeamMode={setIsTeamMode}
-                    teamStyleConfig={teamStyleConfig}
-                    lockTeamStyle={lockTeamStyle}
-                    unlockTeamStyle={unlockTeamStyle}
-                    onReset={resetCustomization}
-                    referenceImage={referenceImage}
-                    setReferenceImage={setReferenceImage}
-                    handleReferenceUpload={handleReferenceUpload}
-                    wardrobeImage={wardrobeImage}
-                    setWardrobeImage={setWardrobeImage}
-                    handleWardrobeUpload={handleWardrobeUpload}
-                  />
+                  <CustomizationPanel />
                 </div>
               </motion.div>
             )}
@@ -207,7 +107,7 @@ export default function Page() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => generateHeadshot(false)}
+              onClick={() => generateHeadshot()}
               disabled={isGenerating}
               className="w-full bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 rounded-xl py-4 px-6 font-medium text-lg flex items-center justify-center gap-3 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl shadow-zinc-900/20 dark:shadow-zinc-100/10"
             >
@@ -295,7 +195,7 @@ export default function Page() {
         {isCropping && originalImage && (
           <ImageCropper 
             image={originalImage} 
-            aspectRatio={selectedRatio}
+            aspectRatio={store.selectedRatio}
             onCropComplete={handleCropComplete} 
             onCancel={() => setIsCropping(false)} 
           />

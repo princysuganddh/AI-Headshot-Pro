@@ -21,3 +21,15 @@ export interface BatchItem {
   generatedImage?: ImageData;
   error?: string;
 }
+
+export interface GeminiPart {
+  text?: string;
+  inlineData?: {
+    mimeType: string;
+    data: string;
+  };
+}
+
+export interface GeminiContent {
+  parts: GeminiPart[];
+}
