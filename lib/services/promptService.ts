@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { 
   STYLES, 
   ATTIRE_OPTIONS, 
@@ -12,36 +13,44 @@ import {
 } from '@/lib/constants';
 import { CustomizationState } from '@/types/customization';
 
-// Define a subset of CustomizationState that is needed for prompt generation
-// This allows passing either the full store or a config object
-export type PromptConfig = Pick<CustomizationState, 
-  'selectedStyle' | 'customStyleText' | 
-  'selectedAttire' | 'customAttireText' | 
-  'selectedColor' | 'customColorText' | 
-  'selectedBackground' | 'customBackgroundText' | 
-  'selectedRatio' |
-  'selectedEyewear' | 'customEyewearText' | 
-  'selectedHairstyle' | 'customHairstyleText' | 
-  'selectedPose' | 'customPoseText' | 
-  'selectedLighting' | 'customLightingText' | 
-  'lightingDirection' | 
-  'appearanceHints' | 
-  'expressionIntensity' | 
-  'skinSmoothing' | 
-  'teethWhitening' | 
-  'eyeBrightening' | 
-  'backgroundBlur' | 
-  'lightingWarmth' | 
-  'filmGrain' | 
-  'realismLevel' | 
-  'selectedCamera' | 
-  'selectedTexture' | 
-  'referenceImage' | 
-  'wardrobeImage'
->;
+export const PromptConfigSchema = z.object({
+  selectedStyle: z.string(),
+  customStyleText: z.string().optional(),
+  selectedAttire: z.string(),
+  customAttireText: z.string().optional(),
+  selectedColor: z.string(),
+  customColorText: z.string().optional(),
+  selectedBackground: z.string(),
+  customBackgroundText: z.string().optional(),
+  selectedRatio: z.string(),
+  selectedEyewear: z.string(),
+  customEyewearText: z.string().optional(),
+  selectedHairstyle: z.string(),
+  customHairstyleText: z.string().optional(),
+  selectedPose: z.string(),
+  customPoseText: z.string().optional(),
+  selectedLighting: z.string(),
+  customLightingText: z.string().optional(),
+  lightingDirection: z.enum(['left', 'right', 'center']),
+  appearanceHints: z.string().optional(),
+  expressionIntensity: z.number().min(0).max(100),
+  skinSmoothing: z.number().min(0).max(100),
+  teethWhitening: z.number().min(0).max(100),
+  eyeBrightening: z.number().min(0).max(100),
+  backgroundBlur: z.number().min(0).max(100),
+  lightingWarmth: z.number().min(-50).max(50),
+  filmGrain: z.number().min(0).max(100),
+  realismLevel: z.number().min(0).max(100),
+  selectedCamera: z.string(),
+  selectedTexture: z.string(),
+  referenceImage: z.any().nullable().optional(), // ImageState
+  wardrobeImage: z.any().nullable().optional() // ImageState
+});
+
+export type PromptConfig = z.infer<typeof PromptConfigSchema>;
 
 export function extractPromptConfig(state: CustomizationState): PromptConfig {
-  return {
+  const config = {
     selectedStyle: state.selectedStyle,
     customStyleText: state.customStyleText,
     selectedAttire: state.selectedAttire,
@@ -74,6 +83,9 @@ export function extractPromptConfig(state: CustomizationState): PromptConfig {
     referenceImage: state.referenceImage,
     wardrobeImage: state.wardrobeImage
   };
+  
+  // Validate against schema
+  return PromptConfigSchema.parse(config);
 }
 
 export function constructHeadshotPrompt(config: PromptConfig): string {

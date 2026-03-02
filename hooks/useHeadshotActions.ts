@@ -86,6 +86,16 @@ export function useHeadshotActions(
         store.selectedRatio
       );
 
+      // Post-generation validation
+      if (!store.isTeamMode && !bypassValidation) {
+        setters.setLoadingMessage('Verifying quality...');
+        const postValidation = await validateFaceInImageClient(newGeneratedImage);
+        
+        if (postValidation.isValid === false) {
+          throw new Error(`Generated image failed quality check: ${postValidation.feedback}. Please try again or adjust your prompt.`);
+        }
+      }
+
       setters.setGeneratedImage(newGeneratedImage);
       
       const newHistoryItem: HistoryItem = {

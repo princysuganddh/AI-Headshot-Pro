@@ -1,13 +1,54 @@
 "use server";
 
 import { GoogleGenAI } from '@google/genai';
+import { cookies } from 'next/headers';
+import { createWriteStream } from 'fs';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
+import { randomUUID } from 'crypto';
+import os from 'os';
+import { pipeline } from 'stream/promises';
+import { Readable } from 'stream';
 
-const getAi = () => new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
+export const getAi = async () => {
+  const cookieStore = await cookies();
+  const cookieKey = cookieStore.get('gemini_api_key')?.value;
+  const apiKey = cookieKey || process.env.API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+  
+  if (!apiKey) {
+    throw new Error('Gemini API key is missing. Please configure it in settings.');
+  }
+  
+  return new GoogleGenAI({ apiKey: apiKey as string });
+};
 
-async function fileToBase64(file: File): Promise<string> {
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-  return buffer.toString('base64');
+export async function uploadFileToGemini(file: File, ai: GoogleGenAI) {
+  const tempFilePath = join(os.tmpdir(), `${randomUUID()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`);
+  
+  // Stream the file to disk to avoid loading it entirely into memory
+  // @ts-ignore - Web streams to Node streams
+  await pipeline(Readable.fromWeb(file.stream()), createWriteStream(tempFilePath));
+  
+  try {
+    const uploadResult = await ai.files.upload({
+      file: tempFilePath,
+      config: {
+        mimeType: file.type,
+      }
+    });
+    return uploadResult;
+  } finally {
+    // Clean up local temp file
+    await unlink(tempFilePath).catch(console.error);
+  }
+}
+
+async function cleanupGeminiFiles(ai: GoogleGenAI, fileNames: (string | undefined)[]) {
+  for (const name of fileNames) {
+    if (name) {
+      await ai.files.delete({ name }).catch(console.error);
+    }
+  }
 }
 
 export async function generateHeadshotAction(formData: FormData) {
@@ -17,60 +58,69 @@ export async function generateHeadshotAction(formData: FormData) {
   const wardrobeImage = formData.get('wardrobeImage') as File | null;
   const aspectRatio = formData.get('aspectRatio') as string || '1:1';
 
-  const ai = getAi();
+  const ai = await getAi();
+  const uploadedFiles: (string | undefined)[] = [];
   
-  const sourceBase64 = await fileToBase64(sourceImage);
-  const parts: any[] = [
-    {
-      inlineData: {
-        data: sourceBase64,
-        mimeType: sourceImage.type,
+  try {
+    const sourceUpload = await uploadFileToGemini(sourceImage, ai);
+    uploadedFiles.push(sourceUpload.name);
+    
+    const parts: any[] = [
+      {
+        fileData: {
+          fileUri: sourceUpload.uri,
+          mimeType: sourceUpload.mimeType,
+        },
       },
-    },
-  ];
+    ];
 
-  if (referenceImage) {
-    const refBase64 = await fileToBase64(referenceImage);
-    parts.push({
-      inlineData: {
-        data: refBase64,
-        mimeType: referenceImage.type,
-      },
+    if (referenceImage) {
+      const refUpload = await uploadFileToGemini(referenceImage, ai);
+      uploadedFiles.push(refUpload.name);
+      parts.push({
+        fileData: {
+          fileUri: refUpload.uri,
+          mimeType: refUpload.mimeType,
+        },
+      });
+    }
+
+    if (wardrobeImage) {
+      const wardUpload = await uploadFileToGemini(wardrobeImage, ai);
+      uploadedFiles.push(wardUpload.name);
+      parts.push({
+        fileData: {
+          fileUri: wardUpload.uri,
+          mimeType: wardUpload.mimeType,
+        },
+      });
+    }
+
+    parts.push({ text: prompt });
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-image',
+      contents: { parts },
+      config: {
+        imageConfig: {
+          aspectRatio: aspectRatio,
+        }
+      }
     });
-  }
 
-  if (wardrobeImage) {
-    const wardBase64 = await fileToBase64(wardrobeImage);
-    parts.push({
-      inlineData: {
-        data: wardBase64,
-        mimeType: wardrobeImage.type,
-      },
-    });
-  }
-
-  parts.push({ text: prompt });
-
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash-image',
-    contents: { parts },
-    config: {
-      imageConfig: {
-        aspectRatio: aspectRatio,
+    for (const part of response.candidates?.[0]?.content?.parts || []) {
+      if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
+        return {
+          base64: part.inlineData.data,
+          mimeType: part.inlineData.mimeType
+        };
       }
     }
-  });
 
-  for (const part of response.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
-      return {
-        base64: part.inlineData.data,
-        mimeType: part.inlineData.mimeType
-      };
-    }
+    throw new Error('No image was generated. Please try again.');
+  } finally {
+    await cleanupGeminiFiles(ai, uploadedFiles);
   }
-
-  throw new Error('No image was generated. Please try again.');
 }
 
 export async function editHeadshotAction(formData: FormData) {
@@ -78,51 +128,58 @@ export async function editHeadshotAction(formData: FormData) {
   const sourceImage = formData.get('sourceImage') as File;
   const maskDataUrl = formData.get('maskDataUrl') as string | null;
 
-  const ai = getAi();
+  const ai = await getAi();
+  const uploadedFiles: (string | undefined)[] = [];
   
-  const sourceBase64 = await fileToBase64(sourceImage);
-  const parts: any[] = [
-    {
-      inlineData: {
-        data: sourceBase64,
-        mimeType: sourceImage.type,
-      },
-    },
-  ];
-
-  if (maskDataUrl) {
-    const maskMatch = maskDataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
-    if (maskMatch) {
-      parts.push({
-        inlineData: {
-          data: maskMatch[2],
-          mimeType: maskMatch[1],
+  try {
+    const sourceUpload = await uploadFileToGemini(sourceImage, ai);
+    uploadedFiles.push(sourceUpload.name);
+    
+    const parts: any[] = [
+      {
+        fileData: {
+          fileUri: sourceUpload.uri,
+          mimeType: sourceUpload.mimeType,
         },
-      });
+      },
+    ];
+
+    if (maskDataUrl) {
+      const maskMatch = maskDataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+      if (maskMatch) {
+        parts.push({
+          inlineData: {
+            data: maskMatch[2],
+            mimeType: maskMatch[1],
+          },
+        });
+      }
     }
-  }
 
-  parts.push({ text: prompt });
+    parts.push({ text: prompt });
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash-image',
-    contents: { parts },
-  });
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-image',
+      contents: { parts },
+    });
 
-  for (const part of response.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
-      return {
-        base64: part.inlineData.data,
-        mimeType: part.inlineData.mimeType
-      };
+    for (const part of response.candidates?.[0]?.content?.parts || []) {
+      if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
+        return {
+          base64: part.inlineData.data,
+          mimeType: part.inlineData.mimeType
+        };
+      }
     }
-  }
 
-  throw new Error('No image was generated during editing. Please try again.');
+    throw new Error('No image was generated during editing. Please try again.');
+  } finally {
+    await cleanupGeminiFiles(ai, uploadedFiles);
+  }
 }
 
 export async function enhancePromptAction(currentPrompt: string) {
-  const ai = getAi();
+  const ai = await getAi();
   const response = await ai.models.generateContent({
     model: 'gemini-3-flash-preview',
     contents: `You are an expert photographer and AI prompt engineer. Rewrite the following image editing instruction to be more descriptive, detailed, and optimized for photorealistic results. Focus on lighting, texture, and realism. Output ONLY the enhanced prompt text, no explanations. Input: "${currentPrompt}"`,
@@ -133,88 +190,42 @@ export async function enhancePromptAction(currentPrompt: string) {
 
 export async function removeBackgroundAction(formData: FormData) {
   const sourceImage = formData.get('sourceImage') as File;
-  const ai = getAi();
+  const ai = await getAi();
+  const uploadedFiles: (string | undefined)[] = [];
   
-  const prompt = "Remove the background from this image. Make the background pure white. Keep the subject sharp and detailed.";
-  const sourceBase64 = await fileToBase64(sourceImage);
-
-  const result = await ai.models.generateContent({
-    model: "gemini-2.5-flash-image",
-    contents: {
-      parts: [
-        { text: prompt },
-        {
-          inlineData: {
-            mimeType: sourceImage.type,
-            data: sourceBase64
-          }
-        }
-      ]
-    }
-  });
-
-  for (const part of result.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
-      return {
-        base64: part.inlineData.data,
-        mimeType: part.inlineData.mimeType
-      };
-    }
-  }
-
-  throw new Error('No image was generated during background removal.');
-}
-
-export async function validateFaceAction(formData: FormData) {
-  const sourceImage = formData.get('sourceImage') as File;
-  const ai = getAi();
-  
-  const sourceBase64 = await fileToBase64(sourceImage);
-
-  const prompt = `Analyze this image and determine if it contains exactly one clear human face suitable for a professional headshot.
-  Rules:
-  1. If there are NO faces, isValid is false.
-  2. If there are MULTIPLE faces, isValid is false.
-  3. If the face is too small, blurry, or heavily obscured, isValid is false.
-  4. Otherwise, isValid is true.
-  
-  Respond ONLY with a valid JSON object in this exact format:
-  {
-    "isValid": boolean,
-    "feedback": "A short, helpful message explaining why it's invalid, or 'Face detected successfully.' if valid."
-  }`;
-
   try {
+    const prompt = "Remove the background from this image. Make the background pure white. Keep the subject sharp and detailed.";
+    const sourceUpload = await uploadFileToGemini(sourceImage, ai);
+    uploadedFiles.push(sourceUpload.name);
+
     const result = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-2.5-flash-image",
       contents: {
         parts: [
           { text: prompt },
           {
-            inlineData: {
-              mimeType: sourceImage.type,
-              data: sourceBase64
+            fileData: {
+              fileUri: sourceUpload.uri,
+              mimeType: sourceUpload.mimeType
             }
           }
         ]
-      },
-      config: {
-        responseMimeType: "application/json",
       }
     });
 
-    const text = result.text || "{}";
-    const parsed = JSON.parse(text);
-    return {
-      isValid: !!parsed.isValid,
-      feedback: parsed.feedback || (parsed.isValid ? "Face detected successfully." : "Invalid face detected.")
-    };
-  } catch (error) {
-    console.error("Face validation error:", error);
-    // Fallback to true if detection fails technically, to not block the user
-    return { 
-      isValid: true, 
-      feedback: "Face validation skipped due to technical error." 
-    };
+    for (const part of result.candidates?.[0]?.content?.parts || []) {
+      if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
+        return {
+          base64: part.inlineData.data,
+          mimeType: part.inlineData.mimeType
+        };
+      }
+    }
+
+    throw new Error('No image was generated during background removal.');
+  } finally {
+    await cleanupGeminiFiles(ai, uploadedFiles);
   }
 }
+
+

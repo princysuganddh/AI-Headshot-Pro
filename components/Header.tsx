@@ -10,7 +10,7 @@ export function Header() {
   const { language, setLanguage, t } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const { apiKey, setApiKey, saveApiKey, clearApiKey } = useApiKey();
+  const { apiKey, hasKey, setApiKey, saveApiKey, clearApiKey } = useApiKey();
   
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -104,7 +104,7 @@ export function Header() {
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="AIzaSy..."
+                placeholder={hasKey ? "••••••••••••••••" : "AIzaSy..."}
                 className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-sm mb-6 focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 outline-none"
               />
               <div className="flex justify-end gap-2">

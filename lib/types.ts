@@ -22,6 +22,7 @@ export interface BatchItem {
   generatedImage?: ImageState;
   error?: string;
   retryCount?: number;
+  isValidated?: boolean;
 }
 
 export interface GeminiPart {
