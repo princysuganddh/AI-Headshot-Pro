@@ -3,20 +3,18 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Camera, Key, X, Moon, Sun, Settings2, Languages } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useLanguage } from './LanguageContext';
+import { useApiKey } from '@/hooks/useApiKey';
 
 export function Header() {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [apiKey, setApiKey] = useState('');
+  const { apiKey, setApiKey, saveApiKey, clearApiKey } = useApiKey();
   
   useEffect(() => {
     const timer = setTimeout(() => {
       setMounted(true);
-      if (typeof window !== 'undefined') {
-        setApiKey(localStorage.getItem('gemini_api_key') || '');
-      }
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -32,11 +30,7 @@ export function Header() {
   };
 
   const saveKey = () => {
-    if (apiKey.trim()) {
-      localStorage.setItem('gemini_api_key', apiKey.trim());
-    } else {
-      localStorage.removeItem('gemini_api_key');
-    }
+    saveApiKey(apiKey);
     setShowModal(false);
   };
 
@@ -116,8 +110,7 @@ export function Header() {
               <div className="flex justify-end gap-2">
                 <button 
                   onClick={() => {
-                    setApiKey('');
-                    localStorage.removeItem('gemini_api_key');
+                    clearApiKey();
                     setShowModal(false);
                   }}
                   className="px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
