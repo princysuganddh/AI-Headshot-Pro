@@ -57,6 +57,7 @@ export async function generateHeadshotAction(formData: FormData) {
   const referenceImage = formData.get('referenceImage') as File | null;
   const wardrobeImage = formData.get('wardrobeImage') as File | null;
   const aspectRatio = formData.get('aspectRatio') as string || '1:1';
+  const imageSize = formData.get('imageSize') as string || '1K';
 
   const ai = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
@@ -104,7 +105,7 @@ export async function generateHeadshotAction(formData: FormData) {
       config: {
         imageConfig: {
           aspectRatio: aspectRatio,
-          imageSize: '1K'
+          imageSize: imageSize
         }
       }
     });
@@ -128,6 +129,7 @@ export async function editHeadshotAction(formData: FormData) {
   const prompt = formData.get('prompt') as string;
   const sourceImage = formData.get('sourceImage') as File;
   const maskDataUrl = formData.get('maskDataUrl') as string | null;
+  const imageSize = formData.get('imageSize') as string || '1K';
 
   const ai = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
@@ -164,7 +166,7 @@ export async function editHeadshotAction(formData: FormData) {
       contents: { parts },
       config: {
         imageConfig: {
-          imageSize: '1K'
+          imageSize: imageSize
         }
       }
     });

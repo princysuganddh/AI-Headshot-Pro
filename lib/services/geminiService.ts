@@ -12,7 +12,8 @@ export const generateHeadshotImage = async (
   sourceImage: ImageState,
   referenceImage: ImageState | null,
   wardrobeImage: ImageState | null,
-  aspectRatio: string = '1:1'
+  aspectRatio: string = '1:1',
+  imageSize: string = '1K'
 ): Promise<ImageState> => {
   const formData = new FormData();
   formData.append('prompt', prompt);
@@ -20,6 +21,7 @@ export const generateHeadshotImage = async (
   if (referenceImage) formData.append('referenceImage', referenceImage.file);
   if (wardrobeImage) formData.append('wardrobeImage', wardrobeImage.file);
   formData.append('aspectRatio', aspectRatio);
+  formData.append('imageSize', imageSize);
 
   const result = await generateHeadshotAction(formData);
   return base64ToImageState(result.base64, result.mimeType, `generated-${Date.now()}.png`);
@@ -28,12 +30,14 @@ export const generateHeadshotImage = async (
 export const editHeadshotImage = async (
   prompt: string,
   sourceImage: ImageState,
-  maskDataUrl?: string
+  maskDataUrl?: string,
+  imageSize: string = '1K'
 ): Promise<ImageState> => {
   const formData = new FormData();
   formData.append('prompt', prompt);
   formData.append('sourceImage', sourceImage.file);
   if (maskDataUrl) formData.append('maskDataUrl', maskDataUrl);
+  formData.append('imageSize', imageSize);
 
   const result = await editHeadshotAction(formData);
   return base64ToImageState(result.base64, result.mimeType, `edited-${Date.now()}.png`);

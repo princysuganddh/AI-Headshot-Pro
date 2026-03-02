@@ -171,7 +171,9 @@ export function useHeadshotActions(
       
       const newGeneratedImage = await editHeadshotImage(
         prompt,
-        state.generatedImage
+        state.generatedImage,
+        undefined, // maskDataUrl
+        '4K' // imageSize
       );
 
       setters.setGeneratedImage(newGeneratedImage);
