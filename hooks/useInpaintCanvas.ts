@@ -50,9 +50,20 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
       return [...newHistory, imageData];
     });
     setHistoryIndex(prev => prev + 1);
-    
-    // Notify parent
-    onMaskChange(canvas.toDataURL('image/png'));
+  }, [historyIndex]);
+
+  // Debounced mask notification to prevent UI stutter
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (canvas && historyIndex >= 0) {
+        onMaskChange(canvas.toDataURL('image/png'));
+      } else if (historyIndex === -1) {
+        onMaskChange(null);
+      }
+    }, 300); // 300ms debounce
+
+    return () => clearTimeout(timer);
   }, [historyIndex, onMaskChange]);
 
   const undo = useCallback(() => {
@@ -63,7 +74,6 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
       if (canvas && ctx) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         setHistoryIndex(-1);
-        onMaskChange(null);
       }
       return;
     }
@@ -75,9 +85,8 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     const ctx = canvas?.getContext('2d');
     if (canvas && ctx) {
       ctx.putImageData(imageData, 0, 0);
-      onMaskChange(canvas.toDataURL('image/png'));
     }
-  }, [history, historyIndex, onMaskChange]);
+  }, [history, historyIndex]);
 
   const redo = useCallback(() => {
     if (historyIndex >= history.length - 1) return;
@@ -89,9 +98,8 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     const ctx = canvas?.getContext('2d');
     if (canvas && ctx) {
       ctx.putImageData(imageData, 0, 0);
-      onMaskChange(canvas.toDataURL('image/png'));
     }
-  }, [history, historyIndex, onMaskChange]);
+  }, [history, historyIndex]);
 
   // Coordinate Mapping
   const getCanvasCoordinates = (e: React.MouseEvent | React.TouchEvent): Point | null => {
@@ -187,6 +195,14 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     setOffset({ x: 0, y: 0 });
   };
 
+  const getMaskDataUrl = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (canvas && historyIndex >= 0) {
+      return canvas.toDataURL('image/png');
+    }
+    return null;
+  }, [historyIndex]);
+
   return {
     canvasRef,
     startDrawing,
@@ -194,6 +210,7 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     stopDrawing,
     undo,
     redo,
+    getMaskDataUrl,
     canUndo: historyIndex >= 0,
     canRedo: historyIndex < history.length - 1,
     scale,

@@ -1,24 +1,17 @@
 import { useCustomizationStore } from '@/store/useCustomizationStore';
-import { fileToImageData } from '@/lib/services/imageService';
+import { fileToImageState, base64ToImageState } from '@/lib/services/imageService';
 import { useHeadshotState } from './useHeadshotState';
 import { useBatchProcessor } from './useBatchProcessor';
 import { useHeadshotActions } from './useHeadshotActions';
 
 export function useHeadshotGenerator() {
   const store = useCustomizationStore();
-  const getApiKey = () => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('gemini_api_key');
-      if (stored) return stored;
-    }
-    return process.env.NEXT_PUBLIC_GEMINI_API_KEY as string;
-  };
 
   // 1. Core State
   const state = useHeadshotState();
 
   // 2. Batch Processor
-  const batchProcessor = useBatchProcessor(getApiKey);
+  const batchProcessor = useBatchProcessor();
 
   // 3. Actions (API calls)
   const actions = useHeadshotActions(
@@ -41,8 +34,7 @@ export function useHeadshotGenerator() {
       setIsEditing: state.setIsEditing,
       setEditPrompt: state.setEditPrompt,
       setIsEnhancingPrompt: state.setIsEnhancingPrompt,
-    },
-    getApiKey
+    }
   );
 
   // 4. File & Webcam Handlers
@@ -59,8 +51,8 @@ export function useHeadshotGenerator() {
     if (!file) return;
 
     try {
-      const imageData = await fileToImageData(file);
-      state.setOriginalImage(imageData);
+      const imageState = await fileToImageState(file);
+      state.setOriginalImage(imageState);
       state.setCroppedImage(null);
       state.setIsCropping(true);
       state.setGeneratedImage(null);
@@ -74,7 +66,8 @@ export function useHeadshotGenerator() {
   const handleWebcamCapture = (imageSrc: string) => {
     const match = imageSrc.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
     if (match) {
-      state.setOriginalImage({ mimeType: match[1], data: match[2] });
+      const imageState = base64ToImageState(match[2], match[1], `webcam-${Date.now()}.png`);
+      state.setOriginalImage(imageState);
       state.setCroppedImage(null);
       state.setIsCropping(true);
       state.setGeneratedImage(null);
@@ -87,7 +80,8 @@ export function useHeadshotGenerator() {
   const handleCropComplete = (croppedDataUrl: string) => {
     const match = croppedDataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
     if (match) {
-      state.setCroppedImage({ mimeType: match[1], data: match[2] });
+      const imageState = base64ToImageState(match[2], match[1], `cropped-${Date.now()}.png`);
+      state.setCroppedImage(imageState);
       state.setIsCropping(false);
     }
   };

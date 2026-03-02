@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { Undo2, Redo2, Eye, Eraser, Sparkles, Loader2, ArrowRight, Zap, Download, Share2 } from 'lucide-react';
-import { HistoryItem, ImageData } from '@/lib/types';
+import { HistoryItem, ImageState } from '@/lib/types';
 
 const SUGGESTED_ACTIONS = [
   { icon: "👔", text: "Change outfit", prompt: "Change outfit to a professional navy blue suit", mode: "inpaint" },
@@ -11,7 +11,7 @@ const SUGGESTED_ACTIONS = [
 ];
 
 interface CommandPaletteProps {
-  generatedImage: ImageData;
+  generatedImage: ImageState;
   isGenerating: boolean;
   activeHistoryItem?: HistoryItem;
   onSelectHistoryState?: (index: number) => void;
@@ -96,7 +96,7 @@ export function CommandPalette({
                 className={`relative w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${idx === activeHistoryItem.editIndex ? 'border-amber-500 scale-105' : 'border-transparent opacity-60 hover:opacity-100'}`}
               >
                 <Image
-                  src={`data:${img.mimeType};base64,${img.data}`} 
+                  src={img.url} 
                   alt={`Edit ${idx}`} 
                   fill
                   className="object-cover"

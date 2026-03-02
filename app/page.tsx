@@ -142,7 +142,7 @@ export default function Page() {
                 batchQueue.forEach(item => {
                   if (item.generatedImage) {
                     const link = document.createElement('a');
-                    link.href = `data:${item.generatedImage.mimeType};base64,${item.generatedImage.data}`;
+                    link.href = item.generatedImage.url;
                     link.download = `headshot-${item.id}.jpg`;
                     link.click();
                   }

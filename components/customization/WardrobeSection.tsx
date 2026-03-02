@@ -13,15 +13,16 @@ export function WardrobeSection({ isOpen, onToggle }: { isOpen: boolean, onToggl
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = (event.target?.result as string).split(',')[1];
-      store.setField('wardrobeImage', {
-        data: base64,
-        mimeType: file.type,
-      });
-    };
-    reader.readAsDataURL(file);
+    if (store.wardrobeImage?.url) {
+      URL.revokeObjectURL(store.wardrobeImage.url);
+    }
+
+    const url = URL.createObjectURL(file);
+    store.setField('wardrobeImage', {
+      url: url,
+      mimeType: file.type,
+      file: file,
+    });
   };
 
   return (
@@ -53,7 +54,7 @@ export function WardrobeSection({ isOpen, onToggle }: { isOpen: boolean, onToggl
                 ) : (
                   <div className="relative group rounded-xl overflow-hidden aspect-square max-w-[160px] mx-auto border border-zinc-200 dark:border-zinc-800">
                     <Image
-                      src={`data:${store.wardrobeImage.mimeType};base64,${store.wardrobeImage.data}`} 
+                      src={store.wardrobeImage.url} 
                       alt="Wardrobe Reference" 
                       fill
                       className="object-cover"

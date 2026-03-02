@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Loader2, CheckCircle2, AlertCircle, Download, X, RefreshCw, Image as ImageIcon } from 'lucide-react';
-import { ImageData, BatchItem } from '@/lib/types';
+import { ImageState, BatchItem } from '@/lib/types';
 import Image from 'next/image';
 import { useLanguage } from './LanguageContext';
 
@@ -115,7 +115,7 @@ export function BatchProcessor({
                   <div className="flex-1 relative border-r border-zinc-200 dark:border-zinc-800">
                     {item.originalImage ? (
                       <Image
-                        src={`data:${item.originalImage.mimeType};base64,${item.originalImage.data}`}
+                        src={item.originalImage.url}
                         alt="Original"
                         fill
                         className="object-cover opacity-80"
@@ -135,7 +135,7 @@ export function BatchProcessor({
                   <div className="flex-1 relative">
                     {item.generatedImage ? (
                       <Image
-                        src={`data:${item.generatedImage.mimeType};base64,${item.generatedImage.data}`}
+                        src={item.generatedImage.url}
                         alt="Generated"
                         fill
                         className="object-cover"
@@ -175,7 +175,7 @@ export function BatchProcessor({
                   <div className="flex items-center gap-2">
                     {item.generatedImage && (
                       <a
-                        href={`data:${item.generatedImage.mimeType};base64,${item.generatedImage.data}`}
+                        href={item.generatedImage.url}
                         download={`headshot-${item.id}.jpg`}
                         className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
                         title={t('download')}

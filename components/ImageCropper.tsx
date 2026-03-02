@@ -3,11 +3,11 @@ import Cropper from 'react-easy-crop';
 import { motion } from 'motion/react';
 import { Check, X } from 'lucide-react';
 import { getCroppedImg } from '@/lib/cropUtils';
-import { ImageData } from '@/lib/types';
+import { ImageState } from '@/lib/types';
 import { useLanguage } from './LanguageContext';
 
 interface ImageCropperProps {
-  image: ImageData;
+  image: ImageState;
   aspectRatio: string;
   onCropComplete: (croppedDataUrl: string) => void;
   onCancel: () => void;
@@ -24,12 +24,12 @@ export function ImageCropper({ image, aspectRatio, onCropComplete, onCancel }: I
     setCroppedAreaPixels(croppedAreaPixels);
   }, []);
 
-  const handleConfirm = async () => {
+    const handleConfirm = async () => {
     if (!croppedAreaPixels) return;
     setIsProcessing(true);
     try {
       const croppedImage = await getCroppedImg(
-        `data:${image.mimeType};base64,${image.data}`,
+        image.url,
         croppedAreaPixels
       );
       onCropComplete(croppedImage);
@@ -67,7 +67,7 @@ export function ImageCropper({ image, aspectRatio, onCropComplete, onCancel }: I
         
         <div className="relative w-full h-[50vh] min-h-[300px] max-h-[60vh] bg-black">
           <Cropper
-            image={`data:${image.mimeType};base64,${image.data}`}
+            image={image.url}
             crop={crop}
             zoom={zoom}
             aspect={getAspectValue()}

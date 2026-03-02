@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import Image from 'next/image';
-import { ImageData } from '@/lib/types';
+import { ImageState } from '@/lib/types';
 import { useLanguage } from './LanguageContext';
 
 interface BeforeAfterSliderProps {
-  originalImage: ImageData;
-  generatedImage: ImageData;
+  originalImage: ImageState;
+  generatedImage: ImageState;
 }
 
 export function BeforeAfterSlider({ originalImage, generatedImage }: BeforeAfterSliderProps) {
@@ -76,7 +76,7 @@ export function BeforeAfterSlider({ originalImage, generatedImage }: BeforeAfter
       {/* Generated Image (Background) */}
       <div className="absolute inset-0 w-full h-full">
         <Image
-          src={`data:${generatedImage.mimeType};base64,${generatedImage.data}`}
+          src={generatedImage.url}
           alt="Generated Headshot"
           fill
           className="object-contain pointer-events-none"
@@ -90,7 +90,7 @@ export function BeforeAfterSlider({ originalImage, generatedImage }: BeforeAfter
         style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
       >
         <Image
-          src={`data:${originalImage.mimeType};base64,${originalImage.data}`}
+          src={originalImage.url}
           alt="Original Selfie"
           fill
           className="object-contain"

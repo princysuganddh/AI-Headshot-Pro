@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Download, Linkedin, Twitter, Instagram, Facebook, Youtube, Github, MessageCircle, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { ImageData } from '@/lib/types';
+import { ImageState } from '@/lib/types';
 import { useLanguage } from './LanguageContext';
 
 interface SocialExportModalProps {
-  image: ImageData;
+  image: ImageState;
   onClose: () => void;
 }
 
@@ -85,7 +85,7 @@ export function SocialExportModal({ image, onClose }: SocialExportModalProps) {
     setIsExporting(option.id);
     
     try {
-      const dataUrl = `data:${image.mimeType};base64,${image.data}`;
+      const dataUrl = image.url;
       
       if (!option.width || !option.height) {
         // Download original

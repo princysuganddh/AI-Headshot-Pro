@@ -1,4 +1,4 @@
-import { ImageData, HistoryItem } from '@/lib/types';
+import { ImageState, HistoryItem } from '@/lib/types';
 import { useCustomizationStore } from '@/store/useCustomizationStore';
 import { constructHeadshotPrompt, extractPromptConfig } from '@/lib/services/promptService';
 import { validateFaceInImageClient } from '@/lib/services/faceDetectionService';
@@ -11,16 +11,16 @@ import {
 import { downloadImage } from '@/lib/services/imageService';
 
 interface HeadshotState {
-  originalImage: ImageData | null;
-  croppedImage: ImageData | null;
-  generatedImage: ImageData | null;
+  originalImage: ImageState | null;
+  croppedImage: ImageState | null;
+  generatedImage: ImageState | null;
   activeHistoryId: string | null;
   editPrompt: string;
   history: HistoryItem[];
 }
 
 interface HeadshotSetters {
-  setGeneratedImage: (img: ImageData | null) => void;
+  setGeneratedImage: (img: ImageState | null) => void;
   setHistory: (history: HistoryItem[] | ((prev: HistoryItem[]) => HistoryItem[])) => void;
   setActiveHistoryId: (id: string | null) => void;
   setIsGenerating: (is: boolean) => void;
@@ -34,8 +34,7 @@ interface HeadshotSetters {
 
 export function useHeadshotActions(
   state: HeadshotState,
-  setters: HeadshotSetters,
-  getApiKey: () => string
+  setters: HeadshotSetters
 ) {
   const store = useCustomizationStore();
 
@@ -44,7 +43,7 @@ export function useHeadshotActions(
     
     setters.setIsEnhancingPrompt(true);
     try {
-      const enhanced = await enhancePromptText(getApiKey(), state.editPrompt);
+      const enhanced = await enhancePromptText(state.editPrompt);
       setters.setEditPrompt(enhanced);
     } catch (error) {
       console.error("Failed to enhance prompt", error);
@@ -80,7 +79,6 @@ export function useHeadshotActions(
       const prompt = constructHeadshotPrompt(config);
 
       const newGeneratedImage = await generateHeadshotImage(
-        getApiKey(),
         prompt,
         imageToUse,
         config.referenceImage,
@@ -119,7 +117,6 @@ export function useHeadshotActions(
 
     try {
       const newGeneratedImage = await editHeadshotImage(
-        getApiKey(),
         promptToUse,
         state.generatedImage,
         maskDataUrl
@@ -163,7 +160,6 @@ export function useHeadshotActions(
       const prompt = "Upscale this image to 4k resolution. Enhance details, sharpen focus, and improve lighting while maintaining the exact composition and identity.";
       
       const newGeneratedImage = await editHeadshotImage(
-        getApiKey(),
         prompt,
         state.generatedImage
       );
@@ -212,7 +208,7 @@ export function useHeadshotActions(
     setters.setError(null);
 
     try {
-      const newImage = await removeBackgroundImage(getApiKey(), sourceImage);
+      const newImage = await removeBackgroundImage(sourceImage);
       setters.setGeneratedImage(newImage);
       
       if (state.activeHistoryId) {

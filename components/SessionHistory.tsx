@@ -38,7 +38,7 @@ export function SessionHistory({ history, activeHistoryId, onSelect }: SessionHi
             >
               <div className="w-16 h-20 sm:w-20 sm:h-24 relative">
                 <Image
-                  src={`data:${item.generatedImage.mimeType};base64,${item.generatedImage.data}`}
+                  src={item.generatedImage.url}
                   alt={`Generated ${styleName}`}
                   fill
                   className="object-cover"

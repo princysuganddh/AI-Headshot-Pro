@@ -1,4 +1,4 @@
-import { ImageData } from '@/lib/types';
+import { ImageState } from '@/lib/types';
 
 export interface CustomizationState {
   // Core Selection
@@ -43,8 +43,8 @@ export interface CustomizationState {
   teamStyleConfig: Partial<CustomizationState> | null;
   
   // References
-  referenceImage: ImageData | null;
-  wardrobeImage: ImageData | null;
+  referenceImage: ImageState | null;
+  wardrobeImage: ImageState | null;
 
   // Actions
   setField: <K extends keyof CustomizationState>(field: K, value: CustomizationState[K]) => void;

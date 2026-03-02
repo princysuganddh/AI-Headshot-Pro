@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { ImageData, HistoryItem } from '@/lib/types';
+import { ImageState, HistoryItem } from '@/lib/types';
 
 export function useHeadshotState() {
-  const [originalImage, setOriginalImage] = useState<ImageData | null>(null);
-  const [croppedImage, setCroppedImage] = useState<ImageData | null>(null);
+  const [originalImage, setOriginalImage] = useState<ImageState | null>(null);
+  const [croppedImage, setCroppedImage] = useState<ImageState | null>(null);
   const [isCropping, setIsCropping] = useState(false);
   const [isWebcamOpen, setIsWebcamOpen] = useState(false);
   
-  const [generatedImage, setGeneratedImage] = useState<ImageData | null>(null);
+  const [generatedImage, setGeneratedImage] = useState<ImageState | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
   

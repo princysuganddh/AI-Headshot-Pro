@@ -1,15 +1,16 @@
-export interface ImageData {
-  data: string;
+export interface ImageState {
+  url: string;
+  file: File | Blob;
   mimeType: string;
 }
 
 export interface HistoryItem {
   id: string;
-  originalImage: ImageData;
-  generatedImage: ImageData;
+  originalImage: ImageState;
+  generatedImage: ImageState;
   styleId: string;
   timestamp: number;
-  editStack: ImageData[];
+  editStack: ImageState[];
   editIndex: number;
 }
 
@@ -17,9 +18,10 @@ export interface BatchItem {
   id: string;
   file: File;
   status: 'pending' | 'processing' | 'success' | 'error';
-  originalImage?: ImageData;
-  generatedImage?: ImageData;
+  originalImage?: ImageState;
+  generatedImage?: ImageState;
   error?: string;
+  retryCount?: number;
 }
 
 export interface GeminiPart {

@@ -13,15 +13,16 @@ export function ReferenceSection({ isOpen, onToggle }: { isOpen: boolean, onTogg
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = (event.target?.result as string).split(',')[1];
-      store.setField('referenceImage', {
-        data: base64,
-        mimeType: file.type,
-      });
-    };
-    reader.readAsDataURL(file);
+    if (store.referenceImage?.url) {
+      URL.revokeObjectURL(store.referenceImage.url);
+    }
+
+    const url = URL.createObjectURL(file);
+    store.setField('referenceImage', {
+      url: url,
+      mimeType: file.type,
+      file: file,
+    });
   };
 
   return (
@@ -44,7 +45,7 @@ export function ReferenceSection({ isOpen, onToggle }: { isOpen: boolean, onTogg
               {store.referenceImage ? (
                 <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 group">
                   <Image
-                    src={`data:${store.referenceImage.mimeType};base64,${store.referenceImage.data}`} 
+                    src={store.referenceImage.url} 
                     alt="Style Reference" 
                     fill
                     className="object-cover"

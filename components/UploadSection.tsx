@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Upload, RefreshCw, Camera } from 'lucide-react';
-import { ImageData } from '@/lib/types';
+import { ImageState } from '@/lib/types';
 import { useLanguage } from './LanguageContext';
 
 interface UploadSectionProps {
-  originalImage: ImageData | null;
+  originalImage: ImageState | null;
   aspectRatio: string;
   handleFileUpload: (e: React.ChangeEvent<HTMLInputElement> | { target: { files: FileList } }) => void;
   onRecrop?: () => void;
@@ -85,7 +85,7 @@ export function UploadSection({ originalImage, aspectRatio, handleFileUpload, on
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              src={`data:${originalImage.mimeType};base64,${originalImage.data}`} 
+              src={originalImage.url} 
               alt="Original selfie" 
               className="absolute inset-0 w-full h-full object-cover"
             />
