@@ -2,7 +2,16 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 
-const QUEUE_FILE = path.join(os.tmpdir(), 'headshot_jobs.json');
+const QUEUE_DIR = path.join(os.tmpdir(), 'headshot_jobs');
+
+// Ensure the queue directory exists
+(async () => {
+  try {
+    await fs.mkdir(QUEUE_DIR, { recursive: true });
+  } catch (error) {
+    console.error('Failed to create queue directory:', error);
+  }
+})();
 
 export interface Job {
   id: string;
@@ -23,50 +32,122 @@ export interface Job {
   error?: string;
   createdAt: number;
   retryCount: number;
-  originalImageBase64?: string; // Storing a small thumbnail or the original for UI display if needed, but better to avoid large base64.
-  // We'll store a small thumbnail for UI
   thumbnailBase64?: string;
 }
 
-export async function getJobs(): Promise<Job[]> {
+async function ensureQueueDir() {
   try {
-    const data = await fs.readFile(QUEUE_FILE, 'utf-8');
-    return JSON.parse(data);
+    await fs.access(QUEUE_DIR);
   } catch {
+    await fs.mkdir(QUEUE_DIR, { recursive: true });
+  }
+}
+
+export async function getJobs(): Promise<Job[]> {
+  await ensureQueueDir();
+  try {
+    const files = await fs.readdir(QUEUE_DIR);
+    const jobs: Job[] = [];
+    
+    // Read files in parallel
+    await Promise.all(files.map(async (file) => {
+      if (!file.endsWith('.json')) return;
+      try {
+        const filePath = path.join(QUEUE_DIR, file);
+        const data = await fs.readFile(filePath, 'utf-8');
+        jobs.push(JSON.parse(data));
+      } catch (e) {
+        console.warn(`Failed to read job file ${file}:`, e);
+      }
+    }));
+    
+    // Sort by creation time descending
+    return jobs.sort((a, b) => b.createdAt - a.createdAt);
+  } catch (error) {
+    console.error('Failed to get jobs:', error);
     return [];
   }
 }
 
-export async function saveJobs(jobs: Job[]) {
-  await fs.writeFile(QUEUE_FILE, JSON.stringify(jobs));
+export async function saveJob(job: Job) {
+  await ensureQueueDir();
+  const filePath = path.join(QUEUE_DIR, `${job.id}.json`);
+  const tempPath = path.join(QUEUE_DIR, `${job.id}.tmp`);
+  
+  // Write to temp file first then rename for atomic write
+  await fs.writeFile(tempPath, JSON.stringify(job, null, 2));
+  await fs.rename(tempPath, filePath);
 }
 
 export async function addJob(job: Job) {
-  const jobs = await getJobs();
-  jobs.push(job);
-  await saveJobs(jobs);
+  await saveJob(job);
 }
 
 export async function updateJob(id: string, updates: Partial<Job>) {
-  const jobs = await getJobs();
-  const index = jobs.findIndex(j => j.id === id);
-  if (index !== -1) {
-    jobs[index] = { ...jobs[index], ...updates };
-    await saveJobs(jobs);
+  const job = await getJob(id);
+  if (job) {
+    const updatedJob = { ...job, ...updates };
+    await saveJob(updatedJob);
   }
 }
 
 export async function getJob(id: string): Promise<Job | undefined> {
-  const jobs = await getJobs();
-  return jobs.find(j => j.id === id);
+  await ensureQueueDir();
+  const filePath = path.join(QUEUE_DIR, `${id}.json`);
+  try {
+    const data = await fs.readFile(filePath, 'utf-8');
+    return JSON.parse(data);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function getNextPendingJob(): Promise<Job | undefined> {
+  await ensureQueueDir();
+  try {
+    const files = await fs.readdir(QUEUE_DIR);
+    const jobs: Job[] = [];
+    
+    await Promise.all(files.map(async (file) => {
+      if (!file.endsWith('.json')) return;
+      try {
+        const filePath = path.join(QUEUE_DIR, file);
+        const data = await fs.readFile(filePath, 'utf-8');
+        const job = JSON.parse(data);
+        if (job.status === 'pending') {
+          jobs.push(job);
+        }
+      } catch (e) {
+        // ignore
+      }
+    }));
+    
+    if (jobs.length === 0) return undefined;
+    
+    // Sort by creation time ascending (FIFO)
+    jobs.sort((a, b) => a.createdAt - b.createdAt);
+    return jobs[0];
+  } catch (error) {
+    return undefined;
+  }
 }
 
 export async function deleteJob(id: string) {
-  const jobs = await getJobs();
-  const filtered = jobs.filter(j => j.id !== id);
-  await saveJobs(filtered);
+  await ensureQueueDir();
+  const filePath = path.join(QUEUE_DIR, `${id}.json`);
+  try {
+    await fs.unlink(filePath);
+  } catch (error) {
+    // Ignore if file doesn't exist
+  }
 }
 
 export async function clearJobs() {
-  await saveJobs([]);
+  await ensureQueueDir();
+  try {
+    const files = await fs.readdir(QUEUE_DIR);
+    await Promise.all(files.map(file => fs.unlink(path.join(QUEUE_DIR, file))));
+  } catch (error) {
+    console.error('Failed to clear jobs:', error);
+  }
 }

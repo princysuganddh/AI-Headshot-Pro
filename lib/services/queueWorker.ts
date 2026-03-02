@@ -1,4 +1,4 @@
-import { getJobs, updateJob, Job } from './queueService';
+import { getNextPendingJob, updateJob, Job } from './queueService';
 import { getAi, cleanupGeminiFiles } from '@/app/actions/geminiActions';
 
 let isProcessing = false;
@@ -9,8 +9,7 @@ export async function startQueueWorker() {
   
   try {
     while (true) {
-      const jobs = await getJobs();
-      const pendingJob = jobs.find(j => j.status === 'pending');
+      const pendingJob = await getNextPendingJob();
       
       if (!pendingJob) {
         break; // No more jobs
@@ -60,11 +59,12 @@ async function processJob(job: Job) {
     parts.push({ text: job.prompt });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3.1-flash-image-preview',
       contents: { parts },
       config: {
         imageConfig: {
           aspectRatio: job.aspectRatio,
+          imageSize: '1K'
         }
       }
     });

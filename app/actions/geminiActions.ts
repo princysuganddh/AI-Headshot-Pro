@@ -99,11 +99,12 @@ export async function generateHeadshotAction(formData: FormData) {
     parts.push({ text: prompt });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3.1-flash-image-preview',
       contents: { parts },
       config: {
         imageConfig: {
           aspectRatio: aspectRatio,
+          imageSize: '1K'
         }
       }
     });
@@ -159,8 +160,13 @@ export async function editHeadshotAction(formData: FormData) {
     parts.push({ text: prompt });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-3.1-flash-image-preview',
       contents: { parts },
+      config: {
+        imageConfig: {
+          imageSize: '1K'
+        }
+      }
     });
 
     for (const part of response.candidates?.[0]?.content?.parts || []) {
@@ -199,7 +205,7 @@ export async function removeBackgroundAction(formData: FormData) {
     uploadedFiles.push(sourceUpload.name);
 
     const result = await ai.models.generateContent({
-      model: "gemini-2.5-flash-image",
+      model: "gemini-3.1-flash-image-preview",
       contents: {
         parts: [
           { text: prompt },
@@ -210,6 +216,11 @@ export async function removeBackgroundAction(formData: FormData) {
             }
           }
         ]
+      },
+      config: {
+        imageConfig: {
+          imageSize: '1K'
+        }
       }
     });
 
