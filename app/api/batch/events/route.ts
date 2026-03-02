@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
           console.error('SSE Error:', error);
           // Don't close stream on error, just retry next tick
         }
-      }, 1000); // Check every second
+      }, 3000); // Check every 3 seconds
 
       // Cleanup when client disconnects
       req.signal.addEventListener('abort', () => {

@@ -61,6 +61,8 @@ export const ASPECT_RATIOS = [
   { id: '4:3', name: 'Landscape (4:3)' },
   { id: '9:16', name: 'Story (9:16)' },
   { id: '16:9', name: 'Widescreen (16:9)' },
+  { id: '1:4', name: 'Ultra Tall (1:4)' },
+  { id: '4:1', name: 'Ultra Wide (4:1)' },
 ];
 
 export const BACKGROUND_OPTIONS = [

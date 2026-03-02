@@ -126,7 +126,7 @@ export async function generateHeadshotAction(formData: FormData) {
 }
 
 export async function editHeadshotAction(formData: FormData) {
-  const prompt = formData.get('prompt') as string;
+  let prompt = formData.get('prompt') as string;
   const sourceImage = formData.get('sourceImage') as File;
   const maskDataUrl = formData.get('maskDataUrl') as string | null;
   const imageSize = formData.get('imageSize') as string || '1K';
@@ -156,6 +156,8 @@ export async function editHeadshotAction(formData: FormData) {
             mimeType: maskMatch[1],
           },
         });
+        // Prepend instruction to use the mask
+        prompt = `Edit the area defined by the provided mask: ${prompt}`;
       }
     }
 

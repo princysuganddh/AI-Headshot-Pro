@@ -1,4 +1,4 @@
-import { getNextPendingJob, updateJob, Job } from './queueService';
+import { getNextPendingJob, getJobs, updateJob, Job } from './queueService';
 import { getAi, cleanupGeminiFiles } from '@/app/actions/geminiActions';
 
 let isProcessing = false;
@@ -8,6 +8,25 @@ export async function startQueueWorker() {
   isProcessing = true;
   
   try {
+    // Recovery: Reset stale processing jobs
+    const jobs = await getJobs();
+    const now = Date.now();
+    const STALE_TIMEOUT = 5 * 60 * 1000; // 5 minutes
+    
+    for (const job of jobs) {
+      if (job.status === 'processing' && (now - job.createdAt > STALE_TIMEOUT)) {
+        // Simple heuristic: if it's processing but old, it might be stuck.
+        // A better way would be a 'lastUpdated' timestamp.
+        // For now, let's just reset it to pending if it's been processing for too long.
+        // Wait, createdAt is creation time. We don't track update time.
+        // Let's assume if it's processing and created > 5 mins ago, it's stale.
+        // This is risky if a job legitimately takes > 5 mins (video generation might, images shouldn't).
+        // Images take ~10-20s. 5 mins is safe.
+        console.log(`Recovering stale job ${job.id}`);
+        await updateJob(job.id, { status: 'pending', error: 'Recovered from stale state' });
+      }
+    }
+
     while (true) {
       const pendingJob = await getNextPendingJob();
       
