@@ -9,10 +9,13 @@ export interface Job {
   status: 'pending' | 'processing' | 'success' | 'error';
   prompt: string;
   sourceUri: string;
+  sourceName?: string;
   sourceMimeType: string;
   referenceUri?: string;
+  referenceName?: string;
   referenceMimeType?: string;
   wardrobeUri?: string;
+  wardrobeName?: string;
   wardrobeMimeType?: string;
   aspectRatio: string;
   resultBase64?: string;

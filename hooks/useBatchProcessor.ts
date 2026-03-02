@@ -1,33 +1,50 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { BatchItem, ImageState } from '@/lib/types';
 import { useCustomizationStore } from '@/store/useCustomizationStore';
 import { constructHeadshotPrompt, extractPromptConfig } from '@/lib/services/promptService';
 import { fileToImageState, base64ToImageState } from '@/lib/services/imageService';
-import { addBatchJobsAction, getBatchJobsAction, deleteJobAction, clearJobsAction } from '@/app/actions/queueActions';
+import { addBatchJobsAction, getJobResultAction, deleteJobAction, clearJobsAction } from '@/app/actions/queueActions';
 import { validateFaceInImageClient } from '@/lib/services/faceDetectionService';
 
 export function useBatchProcessor() {
   const store = useCustomizationStore();
   const [batchQueue, setBatchQueue] = useState<BatchItem[]>([]);
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
-  // Poll for updates when processing
+  // SSE Connection for real-time updates
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    
-    if (isBatchProcessing) {
-      interval = setInterval(async () => {
+    if (isBatchProcessing && !eventSourceRef.current) {
+      console.log("Opening SSE connection...");
+      const es = new EventSource('/api/batch/events');
+      eventSourceRef.current = es;
+
+      es.onmessage = async (event) => {
         try {
-          const serverJobs = await getBatchJobsAction();
+          const serverJobs = JSON.parse(event.data);
+          
+          // We need to fetch results for newly successful jobs
+          const jobsToFetch = serverJobs.filter((sj: any) => 
+            sj.status === 'success' && 
+            sj.hasResult && 
+            !batchQueue.find(q => q.id === sj.id)?.generatedImage
+          );
+          
+          const results = await Promise.all(
+            jobsToFetch.map(async (sj: any) => {
+              const res = await getJobResultAction(sj.id);
+              return { id: sj.id, result: res };
+            })
+          );
           
           setBatchQueue(prevQueue => {
-            let allDone = true;
-            
             const newQueue = [...prevQueue];
+            let allDone = true;
+            let queueChanged = false;
             
             for (let i = 0; i < newQueue.length; i++) {
               const item = newQueue[i];
-              const serverJob = serverJobs.find(j => j.id === item.id);
+              const serverJob = serverJobs.find((j: any) => j.id === item.id);
               if (!serverJob) continue;
               
               if (serverJob.status === 'pending' || serverJob.status === 'processing') {
@@ -38,40 +55,57 @@ export function useBatchProcessor() {
               let status = serverJob.status;
               let error = serverJob.error;
               
-              if (serverJob.status === 'success' && serverJob.resultBase64 && !generatedImage) {
-                generatedImage = base64ToImageState(serverJob.resultBase64, serverJob.resultMimeType || 'image/jpeg');
-                
-                // We do validation asynchronously outside this state update loop, 
-                // but for simplicity we can just mark it success here and let the user see it.
-                // However, to strictly follow Phase 5, we should validate it.
-                // Since we can't easily await inside a setState, we'll trigger a separate validation effect.
+              if (serverJob.status === 'success' && serverJob.hasResult && !generatedImage) {
+                const fetchedResult = results.find(r => r.id === serverJob.id)?.result;
+                if (fetchedResult && fetchedResult.resultBase64) {
+                  generatedImage = base64ToImageState(fetchedResult.resultBase64, fetchedResult.resultMimeType || 'image/jpeg');
+                }
               }
               
-              newQueue[i] = {
-                ...item,
-                status,
-                error,
-                retryCount: serverJob.retryCount,
-                generatedImage
-              };
+              if (
+                item.status !== status || 
+                item.error !== error || 
+                item.retryCount !== serverJob.retryCount ||
+                (!item.generatedImage && generatedImage)
+              ) {
+                queueChanged = true;
+                newQueue[i] = {
+                  ...item,
+                  status: status as any,
+                  error,
+                  retryCount: serverJob.retryCount,
+                  generatedImage
+                };
+              }
             }
             
             if (allDone && newQueue.length > 0) {
               setIsBatchProcessing(false);
+              es.close();
+              eventSourceRef.current = null;
             }
             
-            return newQueue;
+            return queueChanged ? newQueue : prevQueue;
           });
         } catch (error) {
-          console.error("Failed to poll batch status:", error);
+          console.error("Failed to parse SSE message:", error);
         }
-      }, 3000); // Poll every 3 seconds
+      };
+
+      es.onerror = (err) => {
+        console.error("SSE Error:", err);
+        es.close();
+        eventSourceRef.current = null;
+      };
     }
     
     return () => {
-      if (interval) clearInterval(interval);
+      if (!isBatchProcessing && eventSourceRef.current) {
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
+      }
     };
-  }, [isBatchProcessing]);
+  }, [isBatchProcessing, batchQueue]);
 
   // Separate effect for validating newly generated images in the batch
   useEffect(() => {

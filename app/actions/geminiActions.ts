@@ -43,7 +43,7 @@ export async function uploadFileToGemini(file: File, ai: GoogleGenAI) {
   }
 }
 
-async function cleanupGeminiFiles(ai: GoogleGenAI, fileNames: (string | undefined)[]) {
+export async function cleanupGeminiFiles(ai: GoogleGenAI, fileNames: (string | undefined)[]) {
   for (const name of fileNames) {
     if (name) {
       await ai.files.delete({ name }).catch(console.error);

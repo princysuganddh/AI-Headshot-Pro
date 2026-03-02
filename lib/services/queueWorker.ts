@@ -1,5 +1,5 @@
 import { getJobs, updateJob, Job } from './queueService';
-import { getAi } from '@/app/actions/geminiActions';
+import { getAi, cleanupGeminiFiles } from '@/app/actions/geminiActions';
 
 let isProcessing = false;
 
@@ -26,8 +26,9 @@ export async function startQueueWorker() {
 async function processJob(job: Job) {
   await updateJob(job.id, { status: 'processing' });
   
+  let ai;
   try {
-    const ai = await getAi();
+    ai = await getAi();
     
     const parts: any[] = [
       {
@@ -89,6 +90,11 @@ async function processJob(job: Job) {
       resultMimeType
     });
 
+    // Cleanup source file on success
+    if (job.sourceName) {
+      await cleanupGeminiFiles(ai, [job.sourceName]);
+    }
+
   } catch (error: any) {
     console.error(`Job ${job.id} failed:`, error);
     
@@ -108,6 +114,11 @@ async function processJob(job: Job) {
         status: 'error', 
         error: error instanceof Error ? error.message : "Failed" 
       });
+      
+      // Cleanup source file on terminal error
+      if (ai && job.sourceName) {
+        await cleanupGeminiFiles(ai, [job.sourceName]);
+      }
     }
   }
 }
