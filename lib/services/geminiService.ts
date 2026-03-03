@@ -24,6 +24,12 @@ export const generateHeadshotImage = async (
   formData.append('imageSize', imageSize);
 
   const result = await generateHeadshotAction(formData);
+  
+  if ('error' in result && result.error === 'API_KEY_INVALID') {
+    throw new Error('API key not valid');
+  }
+  
+  // @ts-ignore
   return base64ToImageState(result.base64, result.mimeType, `generated-${Date.now()}.png`);
 };
 
@@ -40,13 +46,25 @@ export const editHeadshotImage = async (
   formData.append('imageSize', imageSize);
 
   const result = await editHeadshotAction(formData);
+  
+  if ('error' in result && result.error === 'API_KEY_INVALID') {
+    throw new Error('API key not valid');
+  }
+
+  // @ts-ignore
   return base64ToImageState(result.base64, result.mimeType, `edited-${Date.now()}.png`);
 };
 
 export const enhancePromptText = async (
   currentPrompt: string
 ): Promise<string> => {
-  return await enhancePromptAction(currentPrompt);
+  const result = await enhancePromptAction(currentPrompt);
+  
+  if (typeof result === 'object' && result !== null && 'error' in result && result.error === 'API_KEY_INVALID') {
+    throw new Error('API key not valid');
+  }
+  
+  return result as string;
 };
 
 export const removeBackgroundImage = async (
@@ -56,5 +74,11 @@ export const removeBackgroundImage = async (
   formData.append('sourceImage', sourceImage.file);
 
   const result = await removeBackgroundAction(formData);
+  
+  if ('error' in result && result.error === 'API_KEY_INVALID') {
+    throw new Error('API key not valid');
+  }
+
+  // @ts-ignore
   return base64ToImageState(result.base64, result.mimeType, `nobg-${Date.now()}.png`);
 };

@@ -9,6 +9,7 @@ import {
   removeBackgroundImage 
 } from '@/lib/services/geminiService';
 import { downloadImage } from '@/lib/services/imageService';
+import { useApiKey } from './useApiKey';
 
 interface HeadshotState {
   originalImage: ImageState | null;
@@ -37,6 +38,7 @@ export function useHeadshotActions(
   setters: HeadshotSetters
 ) {
   const store = useCustomizationStore();
+  const { hasKey } = useApiKey();
 
   const enhancePrompt = async () => {
     if (!state.editPrompt.trim()) return;
@@ -45,16 +47,51 @@ export function useHeadshotActions(
     try {
       const enhanced = await enhancePromptText(state.editPrompt);
       setters.setEditPrompt(enhanced);
-    } catch (error) {
-      console.error("Failed to enhance prompt", error);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
+         console.warn("API Key invalid or missing, prompting user to select key.");
+         // @ts-ignore
+         if (typeof window !== 'undefined' && window.aistudio) {
+           // @ts-ignore
+           await window.aistudio.openSelectKey();
+         }
+         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else {
+         console.error("Failed to enhance prompt", err);
+         setters.setError(errorMessage || 'Failed to enhance prompt.');
+      }
     } finally {
       setters.setIsEnhancingPrompt(false);
     }
   };
 
+  const checkApiKey = async () => {
+    const isValid = (k: any) => typeof k === 'string' && k.trim().length > 0;
+    const hasFreeTier = isValid(process.env.NEXT_PUBLIC_GEMINI_API_KEY) || isValid((process.env as any).GEMINI_API_KEY);
+    
+    // @ts-ignore
+    if (typeof window !== 'undefined' && window.aistudio) {
+      // @ts-ignore
+      const hasPaidKey = await window.aistudio.hasSelectedApiKey();
+      if (!hasPaidKey && !hasFreeTier) {
+        // @ts-ignore
+        await window.aistudio.openSelectKey();
+        return false;
+      }
+      return true;
+    } else if (!hasKey) {
+      setters.setError('Please configure your API key in settings.');
+      return false;
+    }
+    return true;
+  };
+
   const generateHeadshot = async (bypassValidation = false) => {
     const imageToUse = state.croppedImage || state.originalImage;
     if (!imageToUse) return;
+
+    if (!(await checkApiKey())) return;
 
     setters.setIsGenerating(true);
     setters.setError(null);
@@ -111,8 +148,19 @@ export function useHeadshotActions(
       setters.setActiveHistoryId(newHistoryItem.id);
 
     } catch (err) {
-      console.error(err);
-      setters.setError(err instanceof Error ? err.message : 'Failed to generate headshot.');
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
+         console.warn("API Key invalid or missing, prompting user to select key.");
+         // @ts-ignore
+         if (typeof window !== 'undefined' && window.aistudio) {
+           // @ts-ignore
+           await window.aistudio.openSelectKey();
+         }
+         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else {
+         console.error(err);
+         setters.setError(errorMessage || 'Failed to generate headshot.');
+      }
     } finally {
       setters.setIsGenerating(false);
     }
@@ -121,6 +169,8 @@ export function useHeadshotActions(
   const editHeadshot = async (promptOverride?: string, maskDataUrl?: string) => {
     const promptToUse = promptOverride || state.editPrompt;
     if (!state.generatedImage || !promptToUse.trim()) return;
+
+    if (!(await checkApiKey())) return;
 
     setters.setIsEditing(true);
     setters.setError(null);
@@ -152,8 +202,19 @@ export function useHeadshotActions(
       
       setters.setEditPrompt('');
     } catch (err) {
-      console.error(err);
-      setters.setError(err instanceof Error ? err.message : 'Failed to edit headshot.');
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
+         console.warn("API Key invalid or missing, prompting user to select key.");
+         // @ts-ignore
+         if (typeof window !== 'undefined' && window.aistudio) {
+           // @ts-ignore
+           await window.aistudio.openSelectKey();
+         }
+         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else {
+         console.error(err);
+         setters.setError(errorMessage || 'Failed to edit headshot.');
+      }
     } finally {
       setters.setIsEditing(false);
     }
@@ -161,6 +222,8 @@ export function useHeadshotActions(
 
   const upscaleHeadshot = async () => {
     if (!state.generatedImage) return;
+
+    if (!(await checkApiKey())) return;
 
     setters.setIsGenerating(true);
     setters.setLoadingMessage('Upscaling image...');
@@ -194,16 +257,17 @@ export function useHeadshotActions(
         }));
       }
     } catch (err) {
-      console.error(err);
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
-      if (errorMessage.includes('Requested entity was not found')) {
+      if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
+         console.warn("API Key invalid or missing, prompting user to select key.");
          // @ts-ignore
          if (typeof window !== 'undefined' && window.aistudio) {
            // @ts-ignore
            await window.aistudio.openSelectKey();
          }
-         setters.setError('API Key error. Please select a valid paid API key.');
+         setters.setError('API Key error. Please ensure you have a valid API key configured.');
       } else {
+         console.error(err);
          setters.setError(errorMessage || 'Failed to upscale headshot.');
       }
     } finally {
@@ -214,6 +278,8 @@ export function useHeadshotActions(
   const removeBackground = async () => {
     const sourceImage = state.generatedImage || state.originalImage;
     if (!sourceImage) return;
+
+    if (!(await checkApiKey())) return;
 
     setters.setIsGenerating(true);
     setters.setLoadingMessage('Removing background...');
@@ -239,8 +305,19 @@ export function useHeadshotActions(
         }));
       }
     } catch (err) {
-      console.error(err);
-      setters.setError(err instanceof Error ? err.message : 'Failed to remove background.');
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
+         console.warn("API Key invalid or missing, prompting user to select key.");
+         // @ts-ignore
+         if (typeof window !== 'undefined' && window.aistudio) {
+           // @ts-ignore
+           await window.aistudio.openSelectKey();
+         }
+         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else {
+         console.error(err);
+         setters.setError(errorMessage || 'Failed to remove background.');
+      }
     } finally {
       setters.setIsGenerating(false);
     }

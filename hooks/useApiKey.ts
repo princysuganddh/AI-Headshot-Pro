@@ -5,12 +5,35 @@ export function useApiKey() {
   const [hasKey, setHasKey] = useState(false);
 
   useEffect(() => {
-    fetch('/api/auth/key')
-      .then(res => res.json())
-      .then(data => {
-        setHasKey(data.hasKey);
-      })
-      .catch(console.error);
+    const checkKey = async () => {
+      const isValid = (k: any) => typeof k === 'string' && k.trim().length > 0;
+      
+      // Auto-use Free Tier if in AI Studio
+      if (typeof window !== 'undefined' && (window as any).aistudio) {
+        // Try standard environment variables
+        if (isValid(process.env.NEXT_PUBLIC_GEMINI_API_KEY) || isValid((process.env as any).GEMINI_API_KEY)) {
+          setHasKey(true);
+          return;
+        }
+        
+        // Try AI Studio platform key
+        // @ts-ignore
+        const hasPlatformKey = await window.aistudio.hasSelectedApiKey();
+        if (hasPlatformKey) {
+          setHasKey(true);
+          return;
+        }
+      }
+
+      fetch('/api/auth/key')
+        .then(res => res.json())
+        .then(data => {
+          setHasKey(data.hasKey);
+        })
+        .catch(console.error);
+    };
+
+    checkKey();
   }, []);
 
   const saveApiKey = useCallback(async (key: string) => {

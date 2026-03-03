@@ -13,13 +13,43 @@ import { Readable } from 'stream';
 export const getAi = async () => {
   const cookieStore = await cookies();
   const cookieKey = cookieStore.get('gemini_api_key')?.value;
-  const apiKey = cookieKey || process.env.API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
   
-  if (!apiKey) {
-    throw new Error('Gemini API key is missing. Please configure it in settings.');
+  // Be more permissive with validation, just check if it's a non-empty string
+  const isValid = (k: any) => typeof k === 'string' && k.trim().length > 0;
+
+  // Try all possible environment variables
+  // process.env.API_KEY is injected by AI Studio when a paid key is selected
+  // process.env.NEXT_PUBLIC_GEMINI_API_KEY is the standard name for the free tier
+  const envPaidKey = process.env.API_KEY;
+  const envFreeKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || (process.env as any).GEMINI_API_KEY;
+  
+  let apiKey = '';
+  let isPaid = false;
+
+  if (isValid(envPaidKey)) {
+    apiKey = envPaidKey!;
+    isPaid = true;
+  } else if (isValid(envFreeKey)) {
+    apiKey = envFreeKey!;
+    isPaid = false;
+  } else if (isValid(cookieKey)) {
+    apiKey = cookieKey!;
+    // If it's from a cookie, we don't know for sure, but we'll assume it's a standard key
+    // Most user-provided keys will be standard ones
+    isPaid = true; 
   }
   
-  return new GoogleGenAI({ apiKey: apiKey as string });
+  if (!apiKey) {
+    throw new Error('API key not valid');
+  }
+  
+  const ai = new GoogleGenAI({ apiKey });
+  
+  // gemini-3.1-flash-image-preview requires a paid key or a key that supports it
+  // gemini-2.5-flash-image is the safe bet for the free tier
+  const imageModel = isPaid ? 'gemini-3.1-flash-image-preview' : 'gemini-2.5-flash-image';
+  
+  return { ai, imageModel, isPaid };
 };
 
 export async function uploadFileToGemini(file: File, ai: GoogleGenAI) {
@@ -59,7 +89,7 @@ export async function generateHeadshotAction(formData: FormData) {
   const aspectRatio = formData.get('aspectRatio') as string || '1:1';
   const imageSize = formData.get('imageSize') as string || '1K';
 
-  const ai = await getAi();
+  const { ai, imageModel, isPaid } = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
   
   try {
@@ -99,15 +129,21 @@ export async function generateHeadshotAction(formData: FormData) {
 
     parts.push({ text: prompt });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-image-preview',
-      contents: { parts },
-      config: {
-        imageConfig: {
-          aspectRatio: aspectRatio,
-          imageSize: imageSize
-        }
+    const config: any = {
+      imageConfig: {
+        aspectRatio: aspectRatio,
       }
+    };
+
+    // imageSize is only supported for gemini-3 series image models
+    if (isPaid) {
+      config.imageConfig.imageSize = imageSize;
+    }
+
+    const response = await ai.models.generateContent({
+      model: imageModel,
+      contents: { parts },
+      config
     });
 
     for (const part of response.candidates?.[0]?.content?.parts || []) {
@@ -120,6 +156,12 @@ export async function generateHeadshotAction(formData: FormData) {
     }
 
     throw new Error('No image was generated. Please try again.');
+  } catch (error: any) {
+    const msg = error.message || '';
+    if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
+      return { error: 'API_KEY_INVALID' };
+    }
+    throw error;
   } finally {
     await cleanupGeminiFiles(ai, uploadedFiles);
   }
@@ -131,7 +173,7 @@ export async function editHeadshotAction(formData: FormData) {
   const maskDataUrl = formData.get('maskDataUrl') as string | null;
   const imageSize = formData.get('imageSize') as string || '1K';
 
-  const ai = await getAi();
+  const { ai, imageModel, isPaid } = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
   
   try {
@@ -163,14 +205,18 @@ export async function editHeadshotAction(formData: FormData) {
 
     parts.push({ text: prompt });
 
+    const config: any = {
+      imageConfig: {}
+    };
+
+    if (isPaid) {
+      config.imageConfig.imageSize = imageSize;
+    }
+
     const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-image-preview',
+      model: imageModel,
       contents: { parts },
-      config: {
-        imageConfig: {
-          imageSize: imageSize
-        }
-      }
+      config
     });
 
     for (const part of response.candidates?.[0]?.content?.parts || []) {
@@ -183,24 +229,38 @@ export async function editHeadshotAction(formData: FormData) {
     }
 
     throw new Error('No image was generated during editing. Please try again.');
+  } catch (error: any) {
+    const msg = error.message || '';
+    if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
+      return { error: 'API_KEY_INVALID' };
+    }
+    throw error;
   } finally {
     await cleanupGeminiFiles(ai, uploadedFiles);
   }
 }
 
 export async function enhancePromptAction(currentPrompt: string) {
-  const ai = await getAi();
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
-    contents: `You are an expert photographer and AI prompt engineer. Rewrite the following image editing instruction to be more descriptive, detailed, and optimized for photorealistic results. Focus on lighting, texture, and realism. Output ONLY the enhanced prompt text, no explanations. Input: "${currentPrompt}"`,
-  });
-  
-  return response.text ? response.text.trim() : currentPrompt;
+  try {
+    const { ai } = await getAi();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: `You are an expert photographer and AI prompt engineer. Rewrite the following image editing instruction to be more descriptive, detailed, and optimized for photorealistic results. Focus on lighting, texture, and realism. Output ONLY the enhanced prompt text, no explanations. Input: "${currentPrompt}"`,
+    });
+    
+    return response.text ? response.text.trim() : currentPrompt;
+  } catch (error: any) {
+    const msg = error.message || '';
+    if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
+      return { error: 'API_KEY_INVALID' };
+    }
+    throw error;
+  }
 }
 
 export async function removeBackgroundAction(formData: FormData) {
   const sourceImage = formData.get('sourceImage') as File;
-  const ai = await getAi();
+  const { ai, imageModel, isPaid } = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
   
   try {
@@ -208,8 +268,16 @@ export async function removeBackgroundAction(formData: FormData) {
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
 
+    const config: any = {
+      imageConfig: {}
+    };
+
+    if (isPaid) {
+      config.imageConfig.imageSize = '1K';
+    }
+
     const result = await ai.models.generateContent({
-      model: "gemini-3.1-flash-image-preview",
+      model: imageModel,
       contents: {
         parts: [
           { text: prompt },
@@ -221,11 +289,7 @@ export async function removeBackgroundAction(formData: FormData) {
           }
         ]
       },
-      config: {
-        imageConfig: {
-          imageSize: '1K'
-        }
-      }
+      config
     });
 
     for (const part of result.candidates?.[0]?.content?.parts || []) {
@@ -238,6 +302,12 @@ export async function removeBackgroundAction(formData: FormData) {
     }
 
     throw new Error('No image was generated during background removal.');
+  } catch (error: any) {
+    const msg = error.message || '';
+    if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
+      return { error: 'API_KEY_INVALID' };
+    }
+    throw error;
   } finally {
     await cleanupGeminiFiles(ai, uploadedFiles);
   }

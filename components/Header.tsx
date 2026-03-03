@@ -29,6 +29,8 @@ export function Header() {
     }
   };
 
+  const isAiStudio = typeof window !== 'undefined' && (window as any).aistudio;
+
   const saveKey = () => {
     saveApiKey(apiKey);
     setShowModal(false);
@@ -67,15 +69,15 @@ export function Header() {
         )}
         <button 
           onClick={handleSelectKey}
-          className="p-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+          className={`p-2 transition-colors ${hasKey ? 'text-emerald-500 dark:text-emerald-400' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'}`}
           title={t('apiKeySettings')}
         >
-          <Settings2 className="w-4 h-4" />
+          {mounted && isAiStudio ? <Key className="w-4 h-4" /> : <Settings2 className="w-4 h-4" />}
         </button>
       </div>
 
       <AnimatePresence>
-        {showModal && (
+        {showModal && !isAiStudio && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}

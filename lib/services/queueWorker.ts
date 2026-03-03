@@ -44,9 +44,10 @@ export async function startQueueWorker() {
 async function processJob(job: Job) {
   await updateJob(job.id, { status: 'processing' });
   
-  let ai;
+  let aiInstance;
   try {
-    ai = await getAi();
+    const { ai, imageModel, isPaid } = await getAi();
+    aiInstance = ai;
     
     const parts: any[] = [
       {
@@ -77,15 +78,20 @@ async function processJob(job: Job) {
 
     parts.push({ text: job.prompt });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-image-preview',
-      contents: { parts },
-      config: {
-        imageConfig: {
-          aspectRatio: job.aspectRatio,
-          imageSize: '1K'
-        }
+    const config: any = {
+      imageConfig: {
+        aspectRatio: job.aspectRatio,
       }
+    };
+
+    if (isPaid) {
+      config.imageConfig.imageSize = '1K';
+    }
+
+    const response = await ai.models.generateContent({
+      model: imageModel,
+      contents: { parts },
+      config
     });
 
     let resultBase64 = '';
@@ -111,7 +117,7 @@ async function processJob(job: Job) {
 
     // Cleanup source file on success
     if (job.sourceName) {
-      await cleanupGeminiFiles(ai, [job.sourceName]);
+      await cleanupGeminiFiles(aiInstance, [job.sourceName]);
     }
 
   } catch (error: any) {
@@ -135,8 +141,8 @@ async function processJob(job: Job) {
       });
       
       // Cleanup source file on terminal error
-      if (ai && job.sourceName) {
-        await cleanupGeminiFiles(ai, [job.sourceName]);
+      if (aiInstance && job.sourceName) {
+        await cleanupGeminiFiles(aiInstance, [job.sourceName]);
       }
     }
   }

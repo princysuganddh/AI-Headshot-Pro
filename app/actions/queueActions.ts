@@ -13,7 +13,7 @@ export async function addBatchJobsAction(formData: FormData) {
   const referenceImage = formData.get('referenceImage') as File | null;
   const wardrobeImage = formData.get('wardrobeImage') as File | null;
   
-  const ai = await getAi();
+  const { ai } = await getAi();
   
   let referenceUri, referenceName, referenceMimeType;
   if (referenceImage) {
@@ -96,7 +96,7 @@ export async function deleteJobAction(id: string) {
   try {
     const job = await getJob(id);
     if (job && job.sourceName) {
-      const ai = await getAi();
+      const { ai } = await getAi();
       await cleanupGeminiFiles(ai, [job.sourceName]);
     }
   } catch (e) {
@@ -117,7 +117,7 @@ export async function clearJobsAction() {
     });
     
     if (filesToDelete.size > 0) {
-      const ai = await getAi();
+      const { ai } = await getAi();
       await cleanupGeminiFiles(ai, Array.from(filesToDelete));
     }
   } catch (e) {
