@@ -4,15 +4,6 @@ import os from 'os';
 
 const QUEUE_DIR = path.join(os.tmpdir(), 'headshot_jobs');
 
-// Ensure the queue directory exists
-(async () => {
-  try {
-    await fs.mkdir(QUEUE_DIR, { recursive: true });
-  } catch (error) {
-    console.error('Failed to create queue directory:', error);
-  }
-})();
-
 export interface Job {
   id: string;
   status: 'pending' | 'processing' | 'success' | 'error';
