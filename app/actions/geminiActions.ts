@@ -13,7 +13,7 @@ import { Readable } from 'stream';
 export const getAi = async () => {
   const cookieStore = await cookies();
   const cookieKey = cookieStore.get('gemini_api_key')?.value;
-  
+
   // Be more permissive with validation, just check if it's a non-empty string
   const isValid = (k: any) => typeof k === 'string' && k.trim().length > 0;
 
@@ -22,43 +22,42 @@ export const getAi = async () => {
   // process.env.NEXT_PUBLIC_GEMINI_API_KEY is the standard name for the free tier
   const envPaidKey = process.env.API_KEY;
   const envFreeKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || (process.env as any).GEMINI_API_KEY;
-  
+
   let apiKey = '';
   let isPaid = false;
 
-  if (isValid(envPaidKey)) {
+  if (isValid(cookieKey)) {
+    apiKey = cookieKey!;
+    // Default to free tier for user-provided keys to be safe
+    isPaid = false;
+  } else if (isValid(envPaidKey)) {
     apiKey = envPaidKey!;
     isPaid = true;
   } else if (isValid(envFreeKey)) {
     apiKey = envFreeKey!;
     isPaid = false;
-  } else if (isValid(cookieKey)) {
-    apiKey = cookieKey!;
-    // If it's from a cookie, we don't know for sure, but we'll assume it's a standard key
-    // Most user-provided keys will be standard ones
-    isPaid = true; 
   }
-  
+
   if (!apiKey) {
     throw new Error('API key not valid');
   }
-  
+
   const ai = new GoogleGenAI({ apiKey });
-  
-  // gemini-3.1-flash-image-preview requires a paid key or a key that supports it
-  // gemini-2.5-flash-image is the safe bet for the free tier
+
+  // gemini-3.1-flash-image-preview is only for paid keys or specific whitelisted keys
+  // gemini-2.5-flash-image is the standard model for all users
   const imageModel = isPaid ? 'gemini-3.1-flash-image-preview' : 'gemini-2.5-flash-image';
-  
+
   return { ai, imageModel, isPaid };
 };
 
 export async function uploadFileToGemini(file: File, ai: GoogleGenAI) {
   const tempFilePath = join(os.tmpdir(), `${randomUUID()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`);
-  
+
   // Stream the file to disk to avoid loading it entirely into memory
   // @ts-ignore - Web streams to Node streams
   await pipeline(Readable.fromWeb(file.stream()), createWriteStream(tempFilePath));
-  
+
   try {
     const uploadResult = await ai.files.upload({
       file: tempFilePath,
@@ -89,13 +88,14 @@ export async function generateHeadshotAction(formData: FormData) {
   const aspectRatio = formData.get('aspectRatio') as string || '1:1';
   const imageSize = formData.get('imageSize') as string || '1K';
 
-  const { ai, imageModel, isPaid } = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
-  
+
   try {
+    let { ai, imageModel, isPaid } = await getAi();
+
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
-    
+
     const parts: any[] = [
       {
         fileData: {
@@ -129,22 +129,38 @@ export async function generateHeadshotAction(formData: FormData) {
 
     parts.push({ text: prompt });
 
-    const config: any = {
-      imageConfig: {
-        aspectRatio: aspectRatio,
+    const callApi = async (useModel: string, useIsPaid: boolean) => {
+      const config: any = {
+        imageConfig: {
+          aspectRatio: aspectRatio,
+        }
+      };
+
+      if (useIsPaid) {
+        config.imageConfig.imageSize = imageSize;
       }
+
+      return await ai.models.generateContent({
+        model: useModel,
+        contents: { parts },
+        config
+      });
     };
 
-    // imageSize is only supported for gemini-3 series image models
-    if (isPaid) {
-      config.imageConfig.imageSize = imageSize;
+    let response;
+    try {
+      response = await callApi(imageModel, isPaid);
+    } catch (error: any) {
+      // If 429 and we used 3.1, fallback to 2.5
+      const msg = error.message || '';
+      const status = error.status || error.code || 0;
+      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && isPaid) {
+        console.log("Quota exceeded for 3.1 model, falling back to 2.5 flash...");
+        response = await callApi('gemini-2.5-flash-image', false);
+      } else {
+        throw error;
+      }
     }
-
-    const response = await ai.models.generateContent({
-      model: imageModel,
-      contents: { parts },
-      config
-    });
 
     for (const part of response.candidates?.[0]?.content?.parts || []) {
       if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
@@ -158,12 +174,18 @@ export async function generateHeadshotAction(formData: FormData) {
     throw new Error('No image was generated. Please try again.');
   } catch (error: any) {
     const msg = error.message || '';
+    const status = error.status || error.code || 0;
     if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
       return { error: 'API_KEY_INVALID' };
     }
+    // Handle quota errors (RESOURCE_EXHAUSTED / 429)
+    if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) {
+      return { error: 'QUOTA_EXHAUSTED' };
+    }
     throw error;
   } finally {
-    await cleanupGeminiFiles(ai, uploadedFiles);
+    const { ai } = await getAi().catch(() => ({ ai: null }));
+    if (ai) await cleanupGeminiFiles(ai, uploadedFiles);
   }
 }
 
@@ -173,13 +195,14 @@ export async function editHeadshotAction(formData: FormData) {
   const maskDataUrl = formData.get('maskDataUrl') as string | null;
   const imageSize = formData.get('imageSize') as string || '1K';
 
-  const { ai, imageModel, isPaid } = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
-  
+
   try {
+    let { ai, imageModel, isPaid } = await getAi();
+
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
-    
+
     const parts: any[] = [
       {
         fileData: {
@@ -205,19 +228,35 @@ export async function editHeadshotAction(formData: FormData) {
 
     parts.push({ text: prompt });
 
-    const config: any = {
-      imageConfig: {}
+    const callApi = async (useModel: string, useIsPaid: boolean) => {
+      const config: any = {
+        imageConfig: {}
+      };
+
+      if (useIsPaid) {
+        config.imageConfig.imageSize = imageSize;
+      }
+
+      return await ai.models.generateContent({
+        model: useModel,
+        contents: { parts },
+        config
+      });
     };
 
-    if (isPaid) {
-      config.imageConfig.imageSize = imageSize;
+    let response;
+    try {
+      response = await callApi(imageModel, isPaid);
+    } catch (error: any) {
+      const msg = error.message || '';
+      const status = error.status || error.code || 0;
+      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && isPaid) {
+        console.log("Quota exceeded for 3.1 model during edit, falling back to 2.5 flash...");
+        response = await callApi('gemini-2.5-flash-image', false);
+      } else {
+        throw error;
+      }
     }
-
-    const response = await ai.models.generateContent({
-      model: imageModel,
-      contents: { parts },
-      config
-    });
 
     for (const part of response.candidates?.[0]?.content?.parts || []) {
       if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
@@ -231,12 +270,17 @@ export async function editHeadshotAction(formData: FormData) {
     throw new Error('No image was generated during editing. Please try again.');
   } catch (error: any) {
     const msg = error.message || '';
+    const status = error.status || error.code || 0;
     if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
       return { error: 'API_KEY_INVALID' };
     }
+    if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) {
+      return { error: 'QUOTA_EXHAUSTED' };
+    }
     throw error;
   } finally {
-    await cleanupGeminiFiles(ai, uploadedFiles);
+    const { ai } = await getAi().catch(() => ({ ai: null }));
+    if (ai) await cleanupGeminiFiles(ai, uploadedFiles);
   }
 }
 
@@ -247,12 +291,16 @@ export async function enhancePromptAction(currentPrompt: string) {
       model: 'gemini-3-flash-preview',
       contents: `You are an expert photographer and AI prompt engineer. Rewrite the following image editing instruction to be more descriptive, detailed, and optimized for photorealistic results. Focus on lighting, texture, and realism. Output ONLY the enhanced prompt text, no explanations. Input: "${currentPrompt}"`,
     });
-    
+
     return response.text ? response.text.trim() : currentPrompt;
   } catch (error: any) {
     const msg = error.message || '';
+    const status = error.status || error.code || 0;
     if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
       return { error: 'API_KEY_INVALID' };
+    }
+    if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) {
+      return { error: 'QUOTA_EXHAUSTED' };
     }
     throw error;
   }
@@ -260,37 +308,53 @@ export async function enhancePromptAction(currentPrompt: string) {
 
 export async function removeBackgroundAction(formData: FormData) {
   const sourceImage = formData.get('sourceImage') as File;
-  const { ai, imageModel, isPaid } = await getAi();
   const uploadedFiles: (string | undefined)[] = [];
-  
+
   try {
+    const { ai, imageModel, isPaid } = await getAi();
     const prompt = "Remove the background from this image. Make the background pure white. Keep the subject sharp and detailed.";
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
 
-    const config: any = {
-      imageConfig: {}
+    const callApi = async (useModel: string, useIsPaid: boolean) => {
+      const config: any = {
+        imageConfig: {}
+      };
+
+      if (useIsPaid) {
+        config.imageConfig.imageSize = '1K';
+      }
+
+      return await ai.models.generateContent({
+        model: useModel,
+        contents: {
+          parts: [
+            { text: prompt },
+            {
+              fileData: {
+                fileUri: sourceUpload.uri,
+                mimeType: sourceUpload.mimeType
+              }
+            }
+          ]
+        },
+        config
+      });
     };
 
-    if (isPaid) {
-      config.imageConfig.imageSize = '1K';
+    let result;
+    try {
+      result = await callApi(imageModel, isPaid);
+    } catch (error: any) {
+      const msg = error.message || '';
+      const status = error.status || error.code || 0;
+      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && isPaid) {
+        console.log("Quota exceeded for 3.1 model during bg removal, falling back to 2.5 flash...");
+        result = await callApi('gemini-2.5-flash-image', false);
+      } else {
+        throw error;
+      }
     }
-
-    const result = await ai.models.generateContent({
-      model: imageModel,
-      contents: {
-        parts: [
-          { text: prompt },
-          {
-            fileData: {
-              fileUri: sourceUpload.uri,
-              mimeType: sourceUpload.mimeType
-            }
-          }
-        ]
-      },
-      config
-    });
 
     for (const part of result.candidates?.[0]?.content?.parts || []) {
       if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
@@ -304,13 +368,16 @@ export async function removeBackgroundAction(formData: FormData) {
     throw new Error('No image was generated during background removal.');
   } catch (error: any) {
     const msg = error.message || '';
+    const status = error.status || error.code || 0;
     if (msg.includes('API key not valid') || msg.includes('API_KEY_INVALID') || msg.includes('Requested entity was not found')) {
       return { error: 'API_KEY_INVALID' };
     }
+    if (msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) {
+      return { error: 'QUOTA_EXHAUSTED' };
+    }
     throw error;
   } finally {
-    await cleanupGeminiFiles(ai, uploadedFiles);
+    const { ai } = await getAi().catch(() => ({ ai: null }));
+    if (ai) await cleanupGeminiFiles(ai, uploadedFiles);
   }
 }
-
-

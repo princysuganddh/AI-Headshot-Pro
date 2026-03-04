@@ -1,10 +1,10 @@
 import { ImageState } from '@/lib/types';
 import { base64ToImageState } from '@/lib/services/imageService';
-import { 
-  generateHeadshotAction, 
-  editHeadshotAction, 
-  enhancePromptAction, 
-  removeBackgroundAction 
+import {
+  generateHeadshotAction,
+  editHeadshotAction,
+  enhancePromptAction,
+  removeBackgroundAction
 } from '@/app/actions/geminiActions';
 
 export const generateHeadshotImage = async (
@@ -24,11 +24,12 @@ export const generateHeadshotImage = async (
   formData.append('imageSize', imageSize);
 
   const result = await generateHeadshotAction(formData);
-  
-  if ('error' in result && result.error === 'API_KEY_INVALID') {
-    throw new Error('API key not valid');
+
+  if ('error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
   }
-  
+
   // @ts-ignore
   return base64ToImageState(result.base64, result.mimeType, `generated-${Date.now()}.png`);
 };
@@ -46,9 +47,10 @@ export const editHeadshotImage = async (
   formData.append('imageSize', imageSize);
 
   const result = await editHeadshotAction(formData);
-  
-  if ('error' in result && result.error === 'API_KEY_INVALID') {
-    throw new Error('API key not valid');
+
+  if ('error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
   }
 
   // @ts-ignore
@@ -59,11 +61,15 @@ export const enhancePromptText = async (
   currentPrompt: string
 ): Promise<string> => {
   const result = await enhancePromptAction(currentPrompt);
-  
+
   if (typeof result === 'object' && result !== null && 'error' in result && result.error === 'API_KEY_INVALID') {
     throw new Error('API key not valid');
   }
-  
+
+  if (typeof result === 'object' && result !== null && 'error' in result && result.error === 'QUOTA_EXHAUSTED') {
+    throw new Error('QUOTA_EXHAUSTED');
+  }
+
   return result as string;
 };
 
@@ -74,9 +80,10 @@ export const removeBackgroundImage = async (
   formData.append('sourceImage', sourceImage.file);
 
   const result = await removeBackgroundAction(formData);
-  
-  if ('error' in result && result.error === 'API_KEY_INVALID') {
-    throw new Error('API key not valid');
+
+  if ('error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
   }
 
   // @ts-ignore

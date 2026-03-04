@@ -2,11 +2,11 @@ import { ImageState, HistoryItem } from '@/lib/types';
 import { useCustomizationStore } from '@/store/useCustomizationStore';
 import { constructHeadshotPrompt, extractPromptConfig } from '@/lib/services/promptService';
 import { validateFaceInImageClient } from '@/lib/services/faceDetectionService';
-import { 
-  generateHeadshotImage, 
-  editHeadshotImage, 
-  enhancePromptText, 
-  removeBackgroundImage 
+import {
+  generateHeadshotImage,
+  editHeadshotImage,
+  enhancePromptText,
+  removeBackgroundImage
 } from '@/lib/services/geminiService';
 import { downloadImage } from '@/lib/services/imageService';
 import { useApiKey } from './useApiKey';
@@ -43,7 +43,7 @@ export function useHeadshotActions(
 
   const enhancePrompt = async () => {
     if (!state.editPrompt.trim()) return;
-    
+
     setters.setIsEnhancingPrompt(true);
     try {
       const enhanced = await enhancePromptText(state.editPrompt);
@@ -51,16 +51,18 @@ export function useHeadshotActions(
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
-         console.warn("API Key invalid or missing, prompting user to select key.");
-         // @ts-ignore
-         if (typeof window !== 'undefined' && window.aistudio) {
-           // @ts-ignore
-           await window.aistudio.openSelectKey();
-         }
-         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+        console.warn("API Key invalid or missing, prompting user to select key.");
+        // @ts-ignore
+        if (typeof window !== 'undefined' && window.aistudio) {
+          // @ts-ignore
+          await window.aistudio.openSelectKey();
+        }
+        setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else if (errorMessage === 'QUOTA_EXHAUSTED') {
+        setters.setError('AI Quota exceeded. Please wait a moment or upgrade your Gemini plan at aistudio.google.com.');
       } else {
-         console.error("Failed to enhance prompt", err);
-         setters.setError(errorMessage || 'Failed to enhance prompt.');
+        console.error("Failed to enhance prompt", err);
+        setters.setError(errorMessage || 'Failed to enhance prompt.');
       }
     } finally {
       setters.setIsEnhancingPrompt(false);
@@ -70,7 +72,7 @@ export function useHeadshotActions(
   const checkApiKey = async () => {
     const isValid = (k: any) => typeof k === 'string' && k.trim().length > 0;
     const hasFreeTier = isValid(process.env.NEXT_PUBLIC_GEMINI_API_KEY) || isValid((process.env as any).GEMINI_API_KEY);
-    
+
     // @ts-ignore
     if (typeof window !== 'undefined' && window.aistudio) {
       // @ts-ignore
@@ -103,7 +105,7 @@ export function useHeadshotActions(
       if (!store.isTeamMode && !bypassValidation) {
         setters.setLoadingMessage('Analyzing image...');
         const validation = await validateFaceInImageClient(imageToUse);
-        
+
         if (validation.isValid === false) {
           setters.setFaceValidationWarning(validation.feedback);
           setters.setIsGenerating(false);
@@ -129,14 +131,14 @@ export function useHeadshotActions(
       if (!store.isTeamMode && !bypassValidation) {
         setters.setLoadingMessage('Verifying quality...');
         const postValidation = await validateFaceInImageClient(newGeneratedImage);
-        
+
         if (postValidation.isValid === false) {
           throw new Error(`Generated image failed quality check: ${postValidation.feedback}. Please try again or adjust your prompt.`);
         }
       }
 
       setters.setGeneratedImage(newGeneratedImage);
-      
+
       const newHistoryItem: HistoryItem = {
         id: Date.now().toString(),
         originalImage: imageToUse,
@@ -152,18 +154,20 @@ export function useHeadshotActions(
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
-         console.warn("API Key invalid or missing, prompting user to select key.");
-         // @ts-ignore
-         if (typeof window !== 'undefined' && window.aistudio) {
-           // @ts-ignore
-           await window.aistudio.openSelectKey();
-         } else {
-           useUiStore.getState().setIsApiKeyModalOpen(true);
-         }
-         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+        console.warn("API Key invalid or missing, prompting user to select key.");
+        // @ts-ignore
+        if (typeof window !== 'undefined' && window.aistudio) {
+          // @ts-ignore
+          await window.aistudio.openSelectKey();
+        } else {
+          useUiStore.getState().setIsApiKeyModalOpen(true);
+        }
+        setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else if (errorMessage === 'QUOTA_EXHAUSTED') {
+        setters.setError('AI Quota exceeded. Please wait a moment or upgrade your Gemini plan at aistudio.google.com.');
       } else {
-         console.error(err);
-         setters.setError(errorMessage || 'Failed to generate headshot.');
+        console.error(err);
+        setters.setError(errorMessage || 'Failed to generate headshot.');
       }
     } finally {
       setters.setIsGenerating(false);
@@ -187,7 +191,7 @@ export function useHeadshotActions(
       );
 
       setters.setGeneratedImage(newGeneratedImage);
-      
+
       if (state.activeHistoryId) {
         setters.setHistory(prev => prev.map(item => {
           if (item.id === state.activeHistoryId) {
@@ -203,23 +207,25 @@ export function useHeadshotActions(
           return item;
         }));
       }
-      
+
       setters.setEditPrompt('');
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
-         console.warn("API Key invalid or missing, prompting user to select key.");
-         // @ts-ignore
-         if (typeof window !== 'undefined' && window.aistudio) {
-           // @ts-ignore
-           await window.aistudio.openSelectKey();
-         } else {
-           useUiStore.getState().setIsApiKeyModalOpen(true);
-         }
-         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+        console.warn("API Key invalid or missing, prompting user to select key.");
+        // @ts-ignore
+        if (typeof window !== 'undefined' && window.aistudio) {
+          // @ts-ignore
+          await window.aistudio.openSelectKey();
+        } else {
+          useUiStore.getState().setIsApiKeyModalOpen(true);
+        }
+        setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else if (errorMessage === 'QUOTA_EXHAUSTED') {
+        setters.setError('AI Quota exceeded. Please wait a moment or upgrade your Gemini plan at aistudio.google.com.');
       } else {
-         console.error(err);
-         setters.setError(errorMessage || 'Failed to edit headshot.');
+        console.error(err);
+        setters.setError(errorMessage || 'Failed to edit headshot.');
       }
     } finally {
       setters.setIsEditing(false);
@@ -237,7 +243,7 @@ export function useHeadshotActions(
 
     try {
       const prompt = "Upscale this image to 4k resolution. Enhance details, sharpen focus, and improve lighting while maintaining the exact composition and identity.";
-      
+
       const newGeneratedImage = await editHeadshotImage(
         prompt,
         state.generatedImage,
@@ -246,7 +252,7 @@ export function useHeadshotActions(
       );
 
       setters.setGeneratedImage(newGeneratedImage);
-      
+
       if (state.activeHistoryId) {
         setters.setHistory(prev => prev.map(item => {
           if (item.id === state.activeHistoryId) {
@@ -265,18 +271,20 @@ export function useHeadshotActions(
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
-         console.warn("API Key invalid or missing, prompting user to select key.");
-         // @ts-ignore
-         if (typeof window !== 'undefined' && window.aistudio) {
-           // @ts-ignore
-           await window.aistudio.openSelectKey();
-         } else {
-           useUiStore.getState().setIsApiKeyModalOpen(true);
-         }
-         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+        console.warn("API Key invalid or missing, prompting user to select key.");
+        // @ts-ignore
+        if (typeof window !== 'undefined' && window.aistudio) {
+          // @ts-ignore
+          await window.aistudio.openSelectKey();
+        } else {
+          useUiStore.getState().setIsApiKeyModalOpen(true);
+        }
+        setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else if (errorMessage === 'QUOTA_EXHAUSTED') {
+        setters.setError('AI Quota exceeded. Please wait a moment or upgrade your Gemini plan at aistudio.google.com.');
       } else {
-         console.error(err);
-         setters.setError(errorMessage || 'Failed to upscale headshot.');
+        console.error(err);
+        setters.setError(errorMessage || 'Failed to upscale headshot.');
       }
     } finally {
       setters.setIsGenerating(false);
@@ -296,7 +304,7 @@ export function useHeadshotActions(
     try {
       const newImage = await removeBackgroundImage(sourceImage);
       setters.setGeneratedImage(newImage);
-      
+
       if (state.activeHistoryId) {
         setters.setHistory(prev => prev.map(item => {
           if (item.id === state.activeHistoryId) {
@@ -315,18 +323,20 @@ export function useHeadshotActions(
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       if (errorMessage.includes('Requested entity was not found') || errorMessage.includes('API key not valid') || errorMessage.includes('API_KEY_INVALID')) {
-         console.warn("API Key invalid or missing, prompting user to select key.");
-         // @ts-ignore
-         if (typeof window !== 'undefined' && window.aistudio) {
-           // @ts-ignore
-           await window.aistudio.openSelectKey();
-         } else {
-           useUiStore.getState().setIsApiKeyModalOpen(true);
-         }
-         setters.setError('API Key error. Please ensure you have a valid API key configured.');
+        console.warn("API Key invalid or missing, prompting user to select key.");
+        // @ts-ignore
+        if (typeof window !== 'undefined' && window.aistudio) {
+          // @ts-ignore
+          await window.aistudio.openSelectKey();
+        } else {
+          useUiStore.getState().setIsApiKeyModalOpen(true);
+        }
+        setters.setError('API Key error. Please ensure you have a valid API key configured.');
+      } else if (errorMessage === 'QUOTA_EXHAUSTED') {
+        setters.setError('AI Quota exceeded. Please wait a moment or upgrade your Gemini plan at aistudio.google.com.');
       } else {
-         console.error(err);
-         setters.setError(errorMessage || 'Failed to remove background.');
+        console.error(err);
+        setters.setError(errorMessage || 'Failed to remove background.');
       }
     } finally {
       setters.setIsGenerating(false);
