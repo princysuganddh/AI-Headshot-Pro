@@ -10,6 +10,7 @@ import {
 } from '@/lib/services/geminiService';
 import { downloadImage } from '@/lib/services/imageService';
 import { useApiKey } from './useApiKey';
+import { useUiStore } from '@/store/useUiStore';
 
 interface HeadshotState {
   originalImage: ImageState | null;
@@ -81,6 +82,7 @@ export function useHeadshotActions(
       }
       return true;
     } else if (!hasKey) {
+      useUiStore.getState().setIsApiKeyModalOpen(true);
       setters.setError('Please configure your API key in settings.');
       return false;
     }
@@ -155,6 +157,8 @@ export function useHeadshotActions(
          if (typeof window !== 'undefined' && window.aistudio) {
            // @ts-ignore
            await window.aistudio.openSelectKey();
+         } else {
+           useUiStore.getState().setIsApiKeyModalOpen(true);
          }
          setters.setError('API Key error. Please ensure you have a valid API key configured.');
       } else {
@@ -209,6 +213,8 @@ export function useHeadshotActions(
          if (typeof window !== 'undefined' && window.aistudio) {
            // @ts-ignore
            await window.aistudio.openSelectKey();
+         } else {
+           useUiStore.getState().setIsApiKeyModalOpen(true);
          }
          setters.setError('API Key error. Please ensure you have a valid API key configured.');
       } else {
@@ -264,6 +270,8 @@ export function useHeadshotActions(
          if (typeof window !== 'undefined' && window.aistudio) {
            // @ts-ignore
            await window.aistudio.openSelectKey();
+         } else {
+           useUiStore.getState().setIsApiKeyModalOpen(true);
          }
          setters.setError('API Key error. Please ensure you have a valid API key configured.');
       } else {
@@ -312,6 +320,8 @@ export function useHeadshotActions(
          if (typeof window !== 'undefined' && window.aistudio) {
            // @ts-ignore
            await window.aistudio.openSelectKey();
+         } else {
+           useUiStore.getState().setIsApiKeyModalOpen(true);
          }
          setters.setError('API Key error. Please ensure you have a valid API key configured.');
       } else {

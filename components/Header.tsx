@@ -4,13 +4,14 @@ import { Camera, Key, X, Moon, Sun, Settings2, Languages } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useLanguage } from './LanguageContext';
 import { useApiKey } from '@/hooks/useApiKey';
+import { useUiStore } from '@/store/useUiStore';
 
 export function Header() {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [mounted, setMounted] = useState(false);
-  const [showModal, setShowModal] = useState(false);
   const { apiKey, hasKey, setApiKey, saveApiKey, clearApiKey } = useApiKey();
+  const { isApiKeyModalOpen, setIsApiKeyModalOpen } = useUiStore();
   
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -25,7 +26,7 @@ export function Header() {
       // @ts-ignore
       await window.aistudio.openSelectKey();
     } else {
-      setShowModal(true);
+      setIsApiKeyModalOpen(true);
     }
   };
 
@@ -33,7 +34,7 @@ export function Header() {
 
   const saveKey = () => {
     saveApiKey(apiKey);
-    setShowModal(false);
+    setIsApiKeyModalOpen(false);
   };
 
   return (
@@ -77,7 +78,7 @@ export function Header() {
       </div>
 
       <AnimatePresence>
-        {showModal && !isAiStudio && (
+        {isApiKeyModalOpen && !isAiStudio && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
@@ -87,7 +88,7 @@ export function Header() {
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{t('apiConfig')}</h3>
-                <button onClick={() => setShowModal(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+                <button onClick={() => setIsApiKeyModalOpen(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -113,7 +114,7 @@ export function Header() {
                 <button 
                   onClick={() => {
                     clearApiKey();
-                    setShowModal(false);
+                    setIsApiKeyModalOpen(false);
                   }}
                   className="px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                 >
