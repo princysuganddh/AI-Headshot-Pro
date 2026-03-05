@@ -23,6 +23,12 @@ export const getAi = async (requestedModel?: string) => {
   const envPaidKey = process.env.API_KEY;
   const envFreeKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || (process.env as any).GEMINI_API_KEY;
 
+  console.log("Checking API keys:", {
+    hasCookie: isValid(cookieKey),
+    hasEnvPaid: isValid(envPaidKey),
+    hasEnvFree: isValid(envFreeKey)
+  });
+
   let apiKey = '';
   let isPaid = false;
 
