@@ -13,7 +13,8 @@ export const generateHeadshotImage = async (
   referenceImage: ImageState | null,
   wardrobeImage: ImageState | null,
   aspectRatio: string = '1:1',
-  imageSize: string = '1K'
+  imageSize: string = '1K',
+  selectedModel?: string
 ): Promise<ImageState> => {
   const formData = new FormData();
   formData.append('prompt', prompt);
@@ -22,6 +23,7 @@ export const generateHeadshotImage = async (
   if (wardrobeImage) formData.append('wardrobeImage', wardrobeImage.file);
   formData.append('aspectRatio', aspectRatio);
   formData.append('imageSize', imageSize);
+  if (selectedModel) formData.append('selectedModel', selectedModel);
 
   const result = await generateHeadshotAction(formData);
 
@@ -38,13 +40,15 @@ export const editHeadshotImage = async (
   prompt: string,
   sourceImage: ImageState,
   maskDataUrl?: string,
-  imageSize: string = '1K'
+  imageSize: string = '1K',
+  selectedModel?: string
 ): Promise<ImageState> => {
   const formData = new FormData();
   formData.append('prompt', prompt);
   formData.append('sourceImage', sourceImage.file);
   if (maskDataUrl) formData.append('maskDataUrl', maskDataUrl);
   formData.append('imageSize', imageSize);
+  if (selectedModel) formData.append('selectedModel', selectedModel);
 
   const result = await editHeadshotAction(formData);
 
@@ -74,10 +78,12 @@ export const enhancePromptText = async (
 };
 
 export const removeBackgroundImage = async (
-  sourceImage: ImageState
+  sourceImage: ImageState,
+  selectedModel?: string
 ): Promise<ImageState> => {
   const formData = new FormData();
   formData.append('sourceImage', sourceImage.file);
+  if (selectedModel) formData.append('selectedModel', selectedModel);
 
   const result = await removeBackgroundAction(formData);
 

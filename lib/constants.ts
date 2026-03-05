@@ -159,3 +159,9 @@ export const TEXTURE_OPTIONS = [
   { id: 'raw', name: 'Raw / Gritty', prompt: 'high frequency texture, micro-contrast, unretouched, raw file aesthetic' },
   { id: 'film', name: 'Analog Film', prompt: 'film grain, halation, soft focus, Kodak Portra 400 emulation' },
 ];
+
+export const MODEL_OPTIONS = [
+  { id: 'gemini-2.5-flash-image', name: 'Gemini 2.5 Flash (Free)', isPaid: false },
+  { id: 'gemini-3-pro-image-preview', name: 'Gemini 3 Pro (Paid)', isPaid: true },
+  { id: 'gemini-3.1-flash-image-preview', name: 'Gemini 3.1 Flash (Paid)', isPaid: true },
+];

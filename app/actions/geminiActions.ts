@@ -10,7 +10,7 @@ import os from 'os';
 import { pipeline } from 'stream/promises';
 import { Readable } from 'stream';
 
-export const getAi = async () => {
+export const getAi = async (requestedModel?: string) => {
   const cookieStore = await cookies();
   const cookieKey = cookieStore.get('gemini_api_key')?.value;
 
@@ -46,9 +46,16 @@ export const getAi = async () => {
 
   // gemini-3.1-flash-image-preview is only for paid keys or specific whitelisted keys
   // gemini-2.5-flash-image is the standard model for all users
-  const imageModel = isPaid ? 'gemini-3.1-flash-image-preview' : 'gemini-2.5-flash-image';
+  let imageModel = requestedModel;
+  if (!imageModel) {
+    imageModel = isPaid ? 'gemini-3.1-flash-image-preview' : 'gemini-2.5-flash-image';
+  }
 
-  return { ai, imageModel, isPaid };
+  // Check if model supports advanced config (imageSize)
+  // Currently 3.0 Pro and 3.1 Flash support it. 2.5 Flash does not.
+  const modelSupportsConfig = imageModel.includes('gemini-3');
+
+  return { ai, imageModel, isPaid, modelSupportsConfig };
 };
 
 export async function uploadFileToGemini(file: File, ai: GoogleGenAI) {
@@ -87,11 +94,12 @@ export async function generateHeadshotAction(formData: FormData) {
   const wardrobeImage = formData.get('wardrobeImage') as File | null;
   const aspectRatio = formData.get('aspectRatio') as string || '1:1';
   const imageSize = formData.get('imageSize') as string || '1K';
+  const selectedModel = formData.get('selectedModel') as string | undefined;
 
   const uploadedFiles: (string | undefined)[] = [];
 
   try {
-    let { ai, imageModel, isPaid } = await getAi();
+    let { ai, imageModel, isPaid, modelSupportsConfig } = await getAi(selectedModel);
 
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
@@ -129,14 +137,14 @@ export async function generateHeadshotAction(formData: FormData) {
 
     parts.push({ text: prompt });
 
-    const callApi = async (useModel: string, useIsPaid: boolean) => {
+    const callApi = async (useModel: string, useSupportsConfig: boolean) => {
       const config: any = {
         imageConfig: {
           aspectRatio: aspectRatio,
         }
       };
 
-      if (useIsPaid) {
+      if (useSupportsConfig) {
         config.imageConfig.imageSize = imageSize;
       }
 
@@ -149,12 +157,12 @@ export async function generateHeadshotAction(formData: FormData) {
 
     let response;
     try {
-      response = await callApi(imageModel, isPaid);
+      response = await callApi(imageModel, modelSupportsConfig);
     } catch (error: any) {
       // If 429 and we used 3.1, fallback to 2.5
       const msg = error.message || '';
       const status = error.status || error.code || 0;
-      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && isPaid) {
+      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && modelSupportsConfig) {
         console.log("Quota exceeded for 3.1 model, falling back to 2.5 flash...");
         response = await callApi('gemini-2.5-flash-image', false);
       } else {
@@ -194,11 +202,12 @@ export async function editHeadshotAction(formData: FormData) {
   const sourceImage = formData.get('sourceImage') as File;
   const maskDataUrl = formData.get('maskDataUrl') as string | null;
   const imageSize = formData.get('imageSize') as string || '1K';
+  const selectedModel = formData.get('selectedModel') as string | undefined;
 
   const uploadedFiles: (string | undefined)[] = [];
 
   try {
-    let { ai, imageModel, isPaid } = await getAi();
+    let { ai, imageModel, isPaid, modelSupportsConfig } = await getAi(selectedModel);
 
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
@@ -228,12 +237,12 @@ export async function editHeadshotAction(formData: FormData) {
 
     parts.push({ text: prompt });
 
-    const callApi = async (useModel: string, useIsPaid: boolean) => {
+    const callApi = async (useModel: string, useSupportsConfig: boolean) => {
       const config: any = {
         imageConfig: {}
       };
 
-      if (useIsPaid) {
+      if (useSupportsConfig) {
         config.imageConfig.imageSize = imageSize;
       }
 
@@ -246,11 +255,11 @@ export async function editHeadshotAction(formData: FormData) {
 
     let response;
     try {
-      response = await callApi(imageModel, isPaid);
+      response = await callApi(imageModel, modelSupportsConfig);
     } catch (error: any) {
       const msg = error.message || '';
       const status = error.status || error.code || 0;
-      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && isPaid) {
+      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && modelSupportsConfig) {
         console.log("Quota exceeded for 3.1 model during edit, falling back to 2.5 flash...");
         response = await callApi('gemini-2.5-flash-image', false);
       } else {
@@ -308,20 +317,21 @@ export async function enhancePromptAction(currentPrompt: string) {
 
 export async function removeBackgroundAction(formData: FormData) {
   const sourceImage = formData.get('sourceImage') as File;
+  const selectedModel = formData.get('selectedModel') as string | undefined;
   const uploadedFiles: (string | undefined)[] = [];
 
   try {
-    const { ai, imageModel, isPaid } = await getAi();
+    const { ai, imageModel, isPaid, modelSupportsConfig } = await getAi(selectedModel);
     const prompt = "Remove the background from this image. Make the background pure white. Keep the subject sharp and detailed.";
     const sourceUpload = await uploadFileToGemini(sourceImage, ai);
     uploadedFiles.push(sourceUpload.name);
 
-    const callApi = async (useModel: string, useIsPaid: boolean) => {
+    const callApi = async (useModel: string, useSupportsConfig: boolean) => {
       const config: any = {
         imageConfig: {}
       };
 
-      if (useIsPaid) {
+      if (useSupportsConfig) {
         config.imageConfig.imageSize = '1K';
       }
 
@@ -344,11 +354,11 @@ export async function removeBackgroundAction(formData: FormData) {
 
     let result;
     try {
-      result = await callApi(imageModel, isPaid);
+      result = await callApi(imageModel, modelSupportsConfig);
     } catch (error: any) {
       const msg = error.message || '';
       const status = error.status || error.code || 0;
-      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && isPaid) {
+      if ((msg.includes('RESOURCE_EXHAUSTED') || msg.includes('429') || status === 429) && modelSupportsConfig) {
         console.log("Quota exceeded for 3.1 model during bg removal, falling back to 2.5 flash...");
         result = await callApi('gemini-2.5-flash-image', false);
       } else {

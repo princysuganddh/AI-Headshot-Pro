@@ -124,7 +124,9 @@ export function useHeadshotActions(
         imageToUse,
         config.referenceImage,
         config.wardrobeImage,
-        store.selectedRatio
+        store.selectedRatio,
+        '1K',
+        store.selectedModel
       );
 
       // Post-generation validation
@@ -187,7 +189,9 @@ export function useHeadshotActions(
       const newGeneratedImage = await editHeadshotImage(
         promptToUse,
         state.generatedImage,
-        maskDataUrl
+        maskDataUrl,
+        '1K',
+        store.selectedModel
       );
 
       setters.setGeneratedImage(newGeneratedImage);
@@ -248,7 +252,8 @@ export function useHeadshotActions(
         prompt,
         state.generatedImage,
         undefined, // maskDataUrl
-        '4K' // imageSize
+        '4K', // imageSize
+        store.selectedModel
       );
 
       setters.setGeneratedImage(newGeneratedImage);
@@ -302,7 +307,7 @@ export function useHeadshotActions(
     setters.setError(null);
 
     try {
-      const newImage = await removeBackgroundImage(sourceImage);
+      const newImage = await removeBackgroundImage(sourceImage, store.selectedModel);
       setters.setGeneratedImage(newImage);
 
       if (state.activeHistoryId) {

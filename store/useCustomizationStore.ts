@@ -9,10 +9,12 @@ import {
   EYEWEAR_OPTIONS, 
   HAIRSTYLE_OPTIONS, 
   POSE_OPTIONS, 
-  LIGHTING_PRESETS 
+  LIGHTING_PRESETS,
+  MODEL_OPTIONS
 } from '@/lib/constants';
 
 const initialState = {
+  selectedModel: MODEL_OPTIONS[0].id,
   selectedStyle: STYLES[0].id,
   customStyleText: '',
   selectedAttire: ATTIRE_OPTIONS[0].id,
