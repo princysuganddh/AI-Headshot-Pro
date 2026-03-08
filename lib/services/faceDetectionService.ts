@@ -1,114 +1,79 @@
+import * as faceapi from 'face-api.js';
 import { ImageState } from '@/lib/types';
-import { FaceDetector, FilesetResolver } from '@mediapipe/tasks-vision';
 
-let faceDetector: FaceDetector | null = null;
+// Use a reliable CDN for models to avoid manual file management
+const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
 
-const runWithSuppressedLogging = async <T>(fn: () => Promise<T> | T): Promise<T> => {
-  const originalConsoleInfo = console.info;
-  const originalConsoleLog = console.log;
-  const originalConsoleWarn = console.warn;
-  const originalConsoleError = console.error;
-  const originalConsoleDebug = console.debug;
+let modelsLoaded = false;
 
-  const shouldSuppress = (...args: any[]) => {
-    const logString = args.map(arg => String(arg)).join(' ');
-    return (
-      logString.includes('TensorFlow Lite XNNPACK delegate') || 
-      logString.includes('Created TensorFlow Lite XNNPACK delegate') ||
-      logString.includes('OpenGL error checking is disabled') ||
-      logString.includes('Feedback manager requires a model') ||
-      logString.includes('Graph successfully started running') ||
-      logString.includes('gl_context') ||
-      logString.includes('GL version')
-    );
-  };
-
-  const wrap = (original: any) => (...args: any[]) => {
-    if (shouldSuppress(...args)) return;
-    original(...args);
-  };
-
-  console.info = wrap(originalConsoleInfo);
-  console.log = wrap(originalConsoleLog);
-  console.warn = wrap(originalConsoleWarn);
-  console.error = wrap(originalConsoleError);
-  console.debug = wrap(originalConsoleDebug);
-
+const loadModels = async () => {
+  if (modelsLoaded) return;
   try {
-    return await fn();
-  } finally {
-    console.info = originalConsoleInfo;
-    console.log = originalConsoleLog;
-    console.warn = originalConsoleWarn;
-    console.error = originalConsoleError;
-    console.debug = originalConsoleDebug;
+    await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+    // await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL); // Optional: for more detailed checks
+    modelsLoaded = true;
+  } catch (error) {
+    console.error('Failed to load face-api models:', error);
+    throw new Error('Failed to initialize face detection models.');
   }
-};
-
-const initializeFaceDetector = async () => {
-  if (faceDetector) return faceDetector;
-  
-  return await runWithSuppressedLogging(async () => {
-    const vision = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
-    );
-    
-    faceDetector = await FaceDetector.createFromOptions(vision, {
-      baseOptions: {
-        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
-        delegate: "CPU"
-      },
-      runningMode: "IMAGE"
-    });
-    return faceDetector;
-  });
-};
-
-const loadImage = (url: string): Promise<HTMLImageElement> => {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = url;
-  });
 };
 
 export const validateFaceInImageClient = async (
   image: ImageState
 ): Promise<{ isValid: boolean; feedback: string }> => {
   try {
-    const detector = await initializeFaceDetector();
-    const imgElement = await loadImage(image.url);
+    await loadModels();
+
+    // Create an HTMLImageElement from the ImageState
+    const img = new Image();
+    img.src = image.url;
     
-    // Wrap the detection call as well, as it might trigger runtime logs
-    const detections = await runWithSuppressedLogging(() => detector.detect(imgElement));
-    
-    if (detections.detections.length === 0) {
-      return { isValid: false, feedback: "No face detected. Please upload a clear photo of a face." };
-    }
-    
-    // Check bounding box size to ensure at least one face isn't too small
-    let hasLargeEnoughFace = false;
-    for (const face of detections.detections) {
-      const boundingBox = face?.boundingBox;
-      if (boundingBox) {
-        const faceArea = boundingBox.width * boundingBox.height;
-        const imageArea = imgElement.width * imgElement.height;
-        const faceRatio = faceArea / imageArea;
-        
-        if (faceRatio >= 0.05) { // Face takes up at least 5% of the image
-          hasLargeEnoughFace = true;
-          break;
-        }
-      }
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+
+    // Detect faces
+    const detections = await faceapi.detectAllFaces(img, new faceapi.SsdMobilenetv1Options());
+
+    if (detections.length === 0) {
+      return {
+        isValid: false,
+        feedback: "No face detected. Please upload a clear photo of a person."
+      };
     }
 
-    if (!hasLargeEnoughFace) {
-      return { isValid: false, feedback: "Faces are too small in the frame. Please crop closer or use a different photo." };
+    if (detections.length > 1) {
+      return {
+        isValid: false,
+        feedback: "Multiple faces detected. Please upload a photo with a single subject."
+      };
     }
+
+    const face = detections[0];
     
+    // Check confidence (SSD Mobilenet is quite robust, but let's be safe)
+    if (face.score < 0.5) {
+      return {
+        isValid: false,
+        feedback: "Face detection confidence is low. Please ensure the face is clearly visible and well-lit."
+      };
+    }
+
+    // Check size (face should be reasonably large in the frame)
+    const imageArea = img.width * img.height;
+    const faceArea = face.box.width * face.box.height;
+    const faceRatio = faceArea / imageArea;
+
+    if (faceRatio < 0.01) { // < 1% of image area
+      return {
+        isValid: false,
+        feedback: "The face is too small or far away. Please upload a closer shot."
+      };
+    }
+
     return { isValid: true, feedback: "Face detected successfully." };
+
   } catch (error) {
     console.error('Face validation error:', error);
     // Fallback to true if detection fails technically, to not block the user

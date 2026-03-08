@@ -73,18 +73,8 @@ export async function getCroppedImg(
   }
 
   // Set the size of the cropped canvas
-  const MAX_DIMENSION = 1536;
-  let finalWidth = pixelCrop.width;
-  let finalHeight = pixelCrop.height;
-  
-  if (finalWidth > MAX_DIMENSION || finalHeight > MAX_DIMENSION) {
-    const ratio = Math.min(MAX_DIMENSION / finalWidth, MAX_DIMENSION / finalHeight);
-    finalWidth *= ratio;
-    finalHeight *= ratio;
-  }
-
-  croppedCanvas.width = finalWidth;
-  croppedCanvas.height = finalHeight;
+  croppedCanvas.width = pixelCrop.width;
+  croppedCanvas.height = pixelCrop.height;
 
   // Draw the cropped image onto the new canvas
   croppedCtx.drawImage(
@@ -95,10 +85,10 @@ export async function getCroppedImg(
     pixelCrop.height,
     0,
     0,
-    finalWidth,
-    finalHeight
+    pixelCrop.width,
+    pixelCrop.height
   );
 
-  // As Base64 string (0.85 quality to save bandwidth)
-  return croppedCanvas.toDataURL('image/jpeg', 0.85);
+  // As Base64 string
+  return croppedCanvas.toDataURL('image/jpeg');
 }

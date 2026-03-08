@@ -167,7 +167,6 @@ export const translations = {
     filmGrain: 'Film Grain',
     rawLook: 'Raw / Unedited Look',
     getApiKeyHere: 'Get your API key here',
-    aiModel: 'AI Model',
   },
   ar: {
     appName: 'مصور الذكاء الاصطناعي',
@@ -335,7 +334,6 @@ export const translations = {
     filmGrain: 'حبيبات الفيلم',
     rawLook: 'مظهر خام / غير معدل',
     getApiKeyHere: 'احصل على مفتاح API الخاص بك من هنا',
-    aiModel: 'نموذج الذكاء الاصطناعي',
   }
 };
 

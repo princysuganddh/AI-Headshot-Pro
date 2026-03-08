@@ -31,42 +31,35 @@ Before writing a single line of code, the following rules must be acknowledged a
 
 ## 🚀 Execution Phases
 
-### Phase 1: The Base64 Memory Purge (State Optimization) - **COMPLETED**
-**The Problem:** Storing massive Base64 strings in Zustand state caused severe memory leaks and UI stuttering.
+### Phase 1: The Base64 Memory Purge (State Optimization)
+**The Problem:** Storing massive Base64 strings in Zustand state causes severe memory leaks and UI stuttering.
 **The Solution:**
-1. Refactored `lib/types.ts` and `store/useCustomizationStore.ts` to store `File` or `Blob` objects instead of Base64 strings.
-2. Used `URL.createObjectURL()` for memory-efficient rendering.
-3. Implemented `URL.revokeObjectURL()` cleanup in upload handlers.
+1. Refactor `types/customization.ts` and `store/useCustomizationStore.ts` to store `File` or `Blob` objects instead of Base64 strings.
+2. Use `URL.createObjectURL()` to generate temporary, memory-efficient URLs for rendering `<Image src={...} />`.
+3. Ensure proper cleanup (`URL.revokeObjectURL()`) when images are removed or replaced to prevent memory leaks.
 
-### Phase 2: Server-Side Migration (Security & Stability) - **COMPLETED**
-**The Problem:** Gemini API calls and heavy Face Detection logic were running on the client, exposing API keys and downloading massive ML models.
+### Phase 2: Server-Side Migration (Security & Stability)
+**The Problem:** Gemini API calls and heavy Face Detection logic are running on the client, exposing API keys and downloading massive ML models to the user's browser.
 **The Solution:**
-1. **Move AI Generation:** Created Server Actions in `app/actions/geminiActions.ts` to handle all `@google/genai` interactions.
-2. **Move Face Validation:** Removed `face-api.js` and replaced it with a Gemini-powered server-side validation action.
-3. **Secure Keys:** API interactions now happen exclusively on the server.
+1. **Move AI Generation:** Create a Next.js API Route (`app/api/generate/route.ts`) or Server Action to handle all `@google/genai` interactions. The client should only send the prompt and the image file (via `FormData`).
+2. **Move Face Validation:** Remove `face-api.js` from the client bundle. Move face validation to the server-side API route before sending the image to Gemini, or replace it with a lighter server-side alternative.
+3. **Secure Keys:** Ensure `NEXT_PUBLIC_GEMINI_API_KEY` is replaced with a server-only `GEMINI_API_KEY`.
 
-### Phase 3: Real "Team Mode" (Batch Processing & Queues) - **COMPLETED**
-**The Problem:** "Team Mode" previously just locked sliders. Uploading multiple images triggered parallel API calls, hitting rate limits instantly.
+### Phase 3: Real "Team Mode" (Batch Processing & Queues)
+**The Problem:** "Team Mode" currently just locks sliders. Uploading multiple images will trigger parallel API calls, hitting rate limits instantly.
 **The Solution:**
-1. **Client-Side Queue:** Implemented a robust queue system in `useBatchProcessor.ts`.
-2. **Controlled Concurrency:** Limited concurrent API calls to 2 at a time.
-3. **Exponential Backoff:** Added automatic retries with exponential backoff (2s, 4s, 8s) for `429 Too Many Requests` errors.
-4. **Visual Progress:** Added status tracking (pending, processing, success, error) for each item in the queue.
+1. Implement a robust client-side queue system for Team Mode.
+2. When a batch of images is uploaded, process them sequentially (or with controlled concurrency, e.g., 2 at a time).
+3. Implement automatic retries and exponential backoff for `429 Too Many Requests` errors from the Gemini API.
+4. Add a visual progress queue to the UI so the user sees which images are pending, processing, or completed.
 
-### Phase 4: Canvas Performance Polish - **COMPLETED**
-**The Problem:** The Inpainting canvas called `toDataURL` synchronously on every `mouseup`, causing main-thread blocking and micro-stutters.
+### Phase 4: Canvas Performance Polish
+**The Problem:** The Inpainting canvas calls `toDataURL` synchronously on every `mouseup`, causing main-thread blocking and micro-stutters.
 **The Solution:**
-1. **Debounced Encoding:** Refactored `useInpaintCanvas.ts` to debounce the `toDataURL` conversion (300ms).
-2. **Imperative Handle:** Exposed `getMaskDataUrl` via `useImperativeHandle` in `InpaintCanvas.tsx` to allow fetching the latest mask data on demand.
-3. **Optimized Undo/Redo:** Maintained `ImageData` for history stack to ensure zero-latency undo/redo operations.
+1. Refactor `useInpaintCanvas.ts` to debounce the `toDataURL` conversion.
+2. Store the mask history as raw `ImageData` arrays rather than encoding to PNG strings for the undo/redo stack. Only encode to PNG when explicitly submitting the edit to the API.
 
 ---
 
-## ✅ Rescue Operation Complete
-The application has been successfully transformed into a robust, production-ready platform.
-
-### Final Verification:
-- [x] **Memory Stability:** Large images no longer crash the browser.
-- [x] **Security:** API keys are secured on the server.
-- [x] **Scalability:** Team mode handles large batches with rate-limit resilience.
-- [x] **UX Polish:** Canvas operations are smooth and stutter-free.
+## 📝 Next Steps
+To begin the rescue operation, we will start with **Phase 1: The Base64 Memory Purge**. This is the most critical step for application stability.

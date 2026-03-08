@@ -1,10 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { Image as ImageIcon, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { ImageState, HistoryItem } from '@/lib/types';
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
-import { InpaintCanvas, InpaintCanvasHandle } from '@/components/InpaintCanvas';
+import { InpaintCanvas } from '@/components/InpaintCanvas';
 import { SocialExportModal } from '@/components/SocialExportModal';
 import { ResultToolbar } from './result/ResultToolbar';
 import { CommandPalette } from './result/CommandPalette';
@@ -62,7 +62,6 @@ export function ResultPanel({
 }: ResultPanelProps) {
   const [comparisonMode, setComparisonMode] = useState<'slider' | 'side-by-side' | 'inpaint'>('slider');
   const [maskDataUrl, setMaskDataUrl] = useState<string | null>(null);
-  const inpaintRef = useRef<InpaintCanvasHandle>(null);
   const [clearMaskKey, setClearMaskKey] = useState(0);
   const [brushSize, setBrushSize] = useState(40);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -72,15 +71,12 @@ export function ResultPanel({
   const handleEditSubmit = (overridePrompt?: string) => {
     let prompt = overridePrompt || editPrompt;
     
-    // Get latest mask from ref if in inpaint mode
-    const currentMask = comparisonMode === 'inpaint' ? inpaintRef.current?.getMaskDataUrl() : null;
-    
     // Auto-fill prompt for removal if empty in inpaint mode
-    if (comparisonMode === 'inpaint' && currentMask && !prompt.trim()) {
+    if (comparisonMode === 'inpaint' && maskDataUrl && !prompt.trim()) {
       prompt = "Regenerate the masked area to seamlessly blend with the rest of the image, improving details and fixing any artifacts.";
     }
 
-    editHeadshot(prompt, comparisonMode === 'inpaint' && currentMask ? currentMask : undefined);
+    editHeadshot(prompt, comparisonMode === 'inpaint' && maskDataUrl ? maskDataUrl : undefined);
     setComparisonMode('slider');
     setMaskDataUrl(null);
   };
@@ -182,7 +178,6 @@ export function ResultPanel({
               ) : comparisonMode === 'inpaint' ? (
                 <div className="relative w-full h-full max-w-5xl shadow-2xl rounded-2xl overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
                    <InpaintCanvas 
-                    ref={inpaintRef}
                     key={clearMaskKey}
                     image={displayImage} 
                     onMaskChange={setMaskDataUrl} 

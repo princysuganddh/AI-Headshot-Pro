@@ -61,8 +61,6 @@ export const ASPECT_RATIOS = [
   { id: '4:3', name: 'Landscape (4:3)' },
   { id: '9:16', name: 'Story (9:16)' },
   { id: '16:9', name: 'Widescreen (16:9)' },
-  { id: '1:4', name: 'Ultra Tall (1:4)' },
-  { id: '4:1', name: 'Ultra Wide (4:1)' },
 ];
 
 export const BACKGROUND_OPTIONS = [
@@ -158,10 +156,4 @@ export const TEXTURE_OPTIONS = [
   { id: 'natural', name: 'Natural Texture', prompt: 'natural skin texture, visible pores, slight imperfections' },
   { id: 'raw', name: 'Raw / Gritty', prompt: 'high frequency texture, micro-contrast, unretouched, raw file aesthetic' },
   { id: 'film', name: 'Analog Film', prompt: 'film grain, halation, soft focus, Kodak Portra 400 emulation' },
-];
-
-export const MODEL_OPTIONS = [
-  { id: 'gemini-2.5-flash-image', name: 'Gemini 2.5 Flash (Free)', isPaid: false },
-  { id: 'gemini-3-pro-image-preview', name: 'Gemini 3 Pro (Paid)', isPaid: true },
-  { id: 'gemini-3.1-flash-image-preview', name: 'Gemini 3.1 Flash (Paid)', isPaid: true },
 ];

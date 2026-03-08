@@ -87,19 +87,6 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
                 className="w-full h-full object-cover"
               />
               
-              {/* Camera Controls Overlay */}
-              {isCameraReady && (
-                <div className="absolute top-4 right-4 z-40">
-                  <button 
-                    onClick={toggleFacingMode}
-                    className="p-3 bg-black/50 hover:bg-black/70 backdrop-blur-md rounded-full text-white border border-white/20 transition-all shadow-lg"
-                    title="Switch Camera"
-                  >
-                    <RefreshCw className="w-5 h-5" />
-                  </button>
-                </div>
-              )}
-
               {/* Pose Guide Overlay */}
               {isCameraReady && (
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
@@ -171,7 +158,13 @@ export function WebcamCapture({ onCapture, onClose }: WebcamCaptureProps) {
         <div className="p-8 bg-zinc-950 border-t border-zinc-900 flex items-center justify-center gap-6">
           {!capturedImage ? (
             <>
-              <div className="w-14" /> {/* Spacer for balance */}
+              <button 
+                onClick={toggleFacingMode}
+                className="p-4 rounded-full bg-zinc-900 text-zinc-400 hover:text-white transition-colors border border-zinc-800"
+                title="Switch Camera"
+              >
+                <RefreshCw className="w-6 h-6" />
+              </button>
               
               <button 
                 onClick={capture}

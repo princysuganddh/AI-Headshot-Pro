@@ -3,19 +3,20 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Camera, Key, X, Moon, Sun, Settings2, Languages } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useLanguage } from './LanguageContext';
-import { useApiKey } from '@/hooks/useApiKey';
-import { useUiStore } from '@/store/useUiStore';
 
 export function Header() {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [mounted, setMounted] = useState(false);
-  const { apiKey, hasKey, setApiKey, saveApiKey, clearApiKey } = useApiKey();
-  const { isApiKeyModalOpen, setIsApiKeyModalOpen } = useUiStore();
+  const [showModal, setShowModal] = useState(false);
+  const [apiKey, setApiKey] = useState('');
   
   useEffect(() => {
     const timer = setTimeout(() => {
       setMounted(true);
+      if (typeof window !== 'undefined') {
+        setApiKey(localStorage.getItem('gemini_api_key') || '');
+      }
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -26,15 +27,17 @@ export function Header() {
       // @ts-ignore
       await window.aistudio.openSelectKey();
     } else {
-      setIsApiKeyModalOpen(true);
+      setShowModal(true);
     }
   };
 
-  const isAiStudio = typeof window !== 'undefined' && (window as any).aistudio;
-
   const saveKey = () => {
-    saveApiKey(apiKey);
-    setIsApiKeyModalOpen(false);
+    if (apiKey.trim()) {
+      localStorage.setItem('gemini_api_key', apiKey.trim());
+    } else {
+      localStorage.removeItem('gemini_api_key');
+    }
+    setShowModal(false);
   };
 
   return (
@@ -70,15 +73,15 @@ export function Header() {
         )}
         <button 
           onClick={handleSelectKey}
-          className={`p-2 transition-colors ${hasKey ? 'text-emerald-500 dark:text-emerald-400' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'}`}
+          className="p-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
           title={t('apiKeySettings')}
         >
-          {mounted && isAiStudio ? <Key className="w-4 h-4" /> : <Settings2 className="w-4 h-4" />}
+          <Settings2 className="w-4 h-4" />
         </button>
       </div>
 
       <AnimatePresence>
-        {isApiKeyModalOpen && !isAiStudio && (
+        {showModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
@@ -88,7 +91,7 @@ export function Header() {
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">{t('apiConfig')}</h3>
-                <button onClick={() => setIsApiKeyModalOpen(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+                <button onClick={() => setShowModal(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -107,14 +110,15 @@ export function Header() {
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={hasKey ? "••••••••••••••••" : "AIzaSy..."}
+                placeholder="AIzaSy..."
                 className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-sm mb-6 focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 outline-none"
               />
               <div className="flex justify-end gap-2">
                 <button 
                   onClick={() => {
-                    clearApiKey();
-                    setIsApiKeyModalOpen(false);
+                    setApiKey('');
+                    localStorage.removeItem('gemini_api_key');
+                    setShowModal(false);
                   }}
                   className="px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                 >
