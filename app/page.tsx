@@ -1,5 +1,6 @@
 'use client';
 
+import React, { useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Wand2, Loader2, ChevronRight } from 'lucide-react';
 import { Header } from '@/components/Header';
@@ -61,6 +62,17 @@ export default function Page() {
     clearBatch,
     removeBackground
   } = useHeadshotGenerator();
+
+  const resultPanelRef = React.useRef<HTMLElement>(null);
+
+  React.useEffect(() => {
+    if (isGenerating && resultPanelRef.current) {
+      // On mobile, scroll to the result panel when generation starts
+      if (window.innerWidth < 768) {
+        resultPanelRef.current.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [isGenerating]);
 
   return (
     <main className="flex flex-col md:flex-row h-auto md:h-screen w-full bg-zinc-50 dark:bg-zinc-950 overflow-x-hidden font-sans text-zinc-900 dark:text-zinc-100">
@@ -128,55 +140,53 @@ export default function Page() {
       </aside>
 
       {/* Main Stage */}
-      <section className="flex-1 flex flex-col relative h-[600px] md:h-full overflow-hidden bg-zinc-100/50 dark:bg-zinc-950/50 min-h-[50vh]">
-        <div className="flex-1 relative min-h-0">
-          {batchQueue.length > 0 ? (
-            <BatchProcessor
-              queue={batchQueue}
-              isProcessing={isBatchProcessing}
-              onRemoveItem={removeFromBatch}
-              onProcessBatch={processBatch}
-              onClearBatch={clearBatch}
-              onAddMore={addToBatch}
-              onDownloadAll={() => {
-                batchQueue.forEach(item => {
-                  if (item.generatedImage) {
-                    const link = document.createElement('a');
-                    link.href = item.generatedImage.url;
-                    link.download = `headshot-${item.id}.jpg`;
-                    link.click();
-                  }
-                });
-              }}
-            />
-          ) : (
-            <ResultPanel 
-              error={error}
-              isGenerating={isGenerating}
-              loadingMessage={loadingMessage}
-              faceValidationWarning={faceValidationWarning}
-              onContinueGeneration={() => generateHeadshot(true)}
-              onCancelGeneration={() => setFaceValidationWarning(null)}
-              originalImage={croppedImage || originalImage}
-              generatedImage={generatedImage}
-              isEditing={isEditing}
-              isEnhancingPrompt={isEnhancingPrompt}
-              enhancePrompt={enhancePrompt}
-              editPrompt={editPrompt}
-              setEditPrompt={setEditPrompt}
-              editHeadshot={editHeadshot}
-              handleDownload={handleDownload}
-              upscaleHeadshot={upscaleHeadshot}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              undoEdit={undoEdit}
-              redoEdit={redoEdit}
-              activeHistoryItem={activeHistoryItem}
-              onSelectHistoryState={jumpToHistoryState}
-              removeBackground={removeBackground}
-            />
-          )}
-        </div>
+      <section ref={resultPanelRef} className="flex-1 flex flex-col relative min-h-screen md:min-h-0 md:h-full overflow-hidden bg-zinc-100/50 dark:bg-zinc-950/50">
+        {batchQueue.length > 0 ? (
+          <BatchProcessor
+            queue={batchQueue}
+            isProcessing={isBatchProcessing}
+            onRemoveItem={removeFromBatch}
+            onProcessBatch={processBatch}
+            onClearBatch={clearBatch}
+            onAddMore={addToBatch}
+            onDownloadAll={() => {
+              batchQueue.forEach(item => {
+                if (item.generatedImage) {
+                  const link = document.createElement('a');
+                  link.href = item.generatedImage.url;
+                  link.download = `headshot-${item.id}.jpg`;
+                  link.click();
+                }
+              });
+            }}
+          />
+        ) : (
+          <ResultPanel 
+            error={error}
+            isGenerating={isGenerating}
+            loadingMessage={loadingMessage}
+            faceValidationWarning={faceValidationWarning}
+            onContinueGeneration={() => generateHeadshot(true)}
+            onCancelGeneration={() => setFaceValidationWarning(null)}
+            originalImage={croppedImage || originalImage}
+            generatedImage={generatedImage}
+            isEditing={isEditing}
+            isEnhancingPrompt={isEnhancingPrompt}
+            enhancePrompt={enhancePrompt}
+            editPrompt={editPrompt}
+            setEditPrompt={setEditPrompt}
+            editHeadshot={editHeadshot}
+            handleDownload={handleDownload}
+            upscaleHeadshot={upscaleHeadshot}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            undoEdit={undoEdit}
+            redoEdit={redoEdit}
+            activeHistoryItem={activeHistoryItem}
+            onSelectHistoryState={jumpToHistoryState}
+            removeBackground={removeBackground}
+          />
+        )}
         
         {/* History Strip */}
         {history.length > 0 && (

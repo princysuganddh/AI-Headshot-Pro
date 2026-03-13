@@ -5,6 +5,11 @@ interface Point {
   y: number;
 }
 
+interface Stroke {
+  points: Point[];
+  brushSize: number;
+}
+
 interface UseInpaintCanvasProps {
   width: number;
   height: number;
@@ -15,8 +20,9 @@ interface UseInpaintCanvasProps {
 export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: UseInpaintCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [history, setHistory] = useState<ImageData[]>([]);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const currentStrokeRef = useRef<Stroke | null>(null);
   
   // Zoom & Pan State
   const [scale, setScale] = useState(1);
@@ -37,22 +43,61 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     }
   }, [width, height]);
 
-  const saveHistory = useCallback(() => {
+  const redrawCanvas = useCallback((strokesToDraw: Stroke[]) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    
-    setHistory(prev => {
-      const newHistory = prev.slice(0, historyIndex + 1);
-      return [...newHistory, imageData];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = 'white';
+    ctx.strokeStyle = 'white';
+
+    strokesToDraw.forEach(stroke => {
+      if (stroke.points.length === 0) return;
+      
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.beginPath();
+      ctx.arc(stroke.points[0].x, stroke.points[0].y, stroke.brushSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (stroke.points.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+        ctx.lineWidth = stroke.brushSize;
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+        }
+        ctx.stroke();
+      }
     });
-    setHistoryIndex(prev => prev + 1);
-    
-    // Notify parent
-    onMaskChange(canvas.toDataURL('image/png'));
+  }, []);
+
+  const saveHistory = useCallback(() => {
+    if (currentStrokeRef.current) {
+      setStrokes(prev => {
+        const newStrokes = prev.slice(0, historyIndex + 1);
+        return [...newStrokes, currentStrokeRef.current!];
+      });
+      setHistoryIndex(prev => prev + 1);
+      currentStrokeRef.current = null;
+    }
+  }, [historyIndex]);
+
+  // Debounced mask notification to prevent UI stutter
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const canvas = canvasRef.current;
+      if (canvas && historyIndex >= 0) {
+        onMaskChange(canvas.toDataURL('image/png'));
+      } else if (historyIndex === -1) {
+        onMaskChange(null);
+      }
+    }, 300); // 300ms debounce
+
+    return () => clearTimeout(timer);
   }, [historyIndex, onMaskChange]);
 
   const undo = useCallback(() => {
@@ -63,35 +108,22 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
       if (canvas && ctx) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         setHistoryIndex(-1);
-        onMaskChange(null);
       }
       return;
     }
 
     const newIndex = historyIndex - 1;
     setHistoryIndex(newIndex);
-    const imageData = history[newIndex];
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (canvas && ctx) {
-      ctx.putImageData(imageData, 0, 0);
-      onMaskChange(canvas.toDataURL('image/png'));
-    }
-  }, [history, historyIndex, onMaskChange]);
+    redrawCanvas(strokes.slice(0, newIndex + 1));
+  }, [strokes, historyIndex, redrawCanvas]);
 
   const redo = useCallback(() => {
-    if (historyIndex >= history.length - 1) return;
+    if (historyIndex >= strokes.length - 1) return;
 
     const newIndex = historyIndex + 1;
     setHistoryIndex(newIndex);
-    const imageData = history[newIndex];
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (canvas && ctx) {
-      ctx.putImageData(imageData, 0, 0);
-      onMaskChange(canvas.toDataURL('image/png'));
-    }
-  }, [history, historyIndex, onMaskChange]);
+    redrawCanvas(strokes.slice(0, newIndex + 1));
+  }, [strokes, historyIndex, redrawCanvas]);
 
   // Coordinate Mapping
   const getCanvasCoordinates = (e: React.MouseEvent | React.TouchEvent): Point | null => {
@@ -130,6 +162,8 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     const coords = getCanvasCoordinates(e);
     if (!coords) return;
 
+    currentStrokeRef.current = { points: [coords], brushSize };
+
     const ctx = canvasRef.current?.getContext('2d');
     if (ctx) {
       ctx.globalCompositeOperation = 'source-over';
@@ -159,6 +193,8 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     const coords = getCanvasCoordinates(e);
     if (!coords) return;
 
+    currentStrokeRef.current?.points.push(coords);
+
     const ctx = canvasRef.current?.getContext('2d');
     if (ctx) {
       ctx.lineTo(coords.x, coords.y);
@@ -187,6 +223,14 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     setOffset({ x: 0, y: 0 });
   };
 
+  const getMaskDataUrl = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (canvas && historyIndex >= 0) {
+      return canvas.toDataURL('image/png');
+    }
+    return null;
+  }, [historyIndex]);
+
   return {
     canvasRef,
     startDrawing,
@@ -194,8 +238,9 @@ export function useInpaintCanvas({ width, height, onMaskChange, brushSize }: Use
     stopDrawing,
     undo,
     redo,
+    getMaskDataUrl,
     canUndo: historyIndex >= 0,
-    canRedo: historyIndex < history.length - 1,
+    canRedo: historyIndex < strokes.length - 1,
     scale,
     offset,
     zoomIn,

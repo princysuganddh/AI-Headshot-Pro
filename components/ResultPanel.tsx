@@ -87,7 +87,7 @@ export function ResultPanel({
     : generatedImage;
 
   return (
-    <div className="flex flex-col h-full w-full relative">
+    <div className="flex flex-col flex-1 h-full w-full relative">
       {/* Top Toolbar */}
       <ResultToolbar 
         comparisonMode={comparisonMode}
@@ -96,137 +96,139 @@ export function ResultPanel({
       />
 
       {/* Main Stage Area */}
-      <div className="flex-1 relative w-full h-full flex items-center justify-center p-4 md:p-8 overflow-hidden bg-zinc-100/50 dark:bg-zinc-950/50 group">
-        <AnimatePresence mode="wait">
-          {error ? (
-            <motion.div 
-              key="error"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-white dark:bg-zinc-900 p-8 rounded-3xl shadow-2xl max-w-md text-center border border-red-200 dark:border-red-900/50"
-            >
-              <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Oops! Something went wrong</h3>
-              <p className="text-zinc-600 dark:text-zinc-400 mb-6 leading-relaxed">{error}</p>
-            </motion.div>
-          ) : faceValidationWarning ? (
-            <motion.div 
-              key="warning"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="bg-white dark:bg-zinc-900 p-8 rounded-3xl shadow-2xl max-w-md text-center border border-zinc-200 dark:border-zinc-800"
-            >
-              <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Image Quality Check</h3>
-              <p className="text-zinc-600 dark:text-zinc-400 mb-6 leading-relaxed">{faceValidationWarning}</p>
-              <div className="flex gap-3 justify-center">
-                <button 
-                  onClick={onCancelGeneration}
-                  className="px-5 py-2.5 rounded-full font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={onContinueGeneration}
-                  className="px-5 py-2.5 rounded-full font-medium text-white bg-amber-500 hover:bg-amber-600 transition-colors shadow-lg shadow-amber-500/20"
-                >
-                  Continue Anyway
-                </button>
-              </div>
-            </motion.div>
-          ) : isGenerating ? (
-            <motion.div 
-              key="generating"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex flex-col items-center justify-center text-center p-8"
-            >
-              <div className="relative w-32 h-32 mb-8">
-                <motion.div 
-                  className="absolute inset-0 border-4 border-zinc-100 dark:border-zinc-800 rounded-full" 
-                />
-                <motion.div 
-                  className="absolute inset-0 border-4 border-t-zinc-900 dark:border-t-zinc-100 rounded-full"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-                />
-                <motion.div 
-                  className="absolute inset-0 m-auto w-16 h-16 bg-zinc-100 dark:bg-zinc-800 rounded-full flex items-center justify-center"
-                  animate={{ scale: [1, 1.1, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <Sparkles className="w-8 h-8 text-zinc-400 dark:text-zinc-500" />
-                </motion.div>
-              </div>
-              <h3 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mb-3 tracking-tight">Creating Magic</h3>
-              <p className="text-zinc-500 dark:text-zinc-400 max-w-xs mx-auto leading-relaxed">{loadingMessage}</p>
-            </motion.div>
-          ) : displayImage && originalImage ? (
-            <motion.div
-              key="result"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="relative w-full h-full flex items-center justify-center p-4"
-            >
-              {comparisonMode === 'slider' ? (
-                <div className="relative w-full h-full max-w-5xl shadow-2xl rounded-2xl overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
-                  <BeforeAfterSlider originalImage={originalImage} generatedImage={displayImage} />
+      <div className="flex-1 relative w-full min-h-[85vh] md:min-h-0 overflow-hidden bg-zinc-100/50 dark:bg-zinc-950/50 group">
+        <div className={`absolute inset-0 flex items-center justify-center p-4 pr-8 md:p-8 md:pr-12 ${generatedImage && !isGenerating ? 'pb-40 md:pb-32' : ''}`}>
+          <AnimatePresence mode="wait">
+            {error ? (
+              <motion.div 
+                key="error"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="bg-white dark:bg-zinc-900 p-8 rounded-3xl shadow-2xl max-w-md text-center border border-red-200 dark:border-red-900/50"
+              >
+                <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Oops! Something went wrong</h3>
+                <p className="text-zinc-600 dark:text-zinc-400 mb-6 leading-relaxed">{error}</p>
+              </motion.div>
+            ) : faceValidationWarning ? (
+              <motion.div 
+                key="warning"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="bg-white dark:bg-zinc-900 p-8 rounded-3xl shadow-2xl max-w-md text-center border border-zinc-200 dark:border-zinc-800"
+              >
+                <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Image Quality Check</h3>
+                <p className="text-zinc-600 dark:text-zinc-400 mb-6 leading-relaxed">{faceValidationWarning}</p>
+                <div className="flex gap-3 justify-center">
+                  <button 
+                    onClick={onCancelGeneration}
+                    className="px-5 py-2.5 rounded-full font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    onClick={onContinueGeneration}
+                    className="px-5 py-2.5 rounded-full font-medium text-white bg-amber-500 hover:bg-amber-600 transition-colors shadow-lg shadow-amber-500/20"
+                  >
+                    Continue Anyway
+                  </button>
                 </div>
-              ) : comparisonMode === 'inpaint' ? (
-                <div className="relative w-full h-full max-w-5xl shadow-2xl rounded-2xl overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
-                   <InpaintCanvas 
-                    key={clearMaskKey}
-                    image={displayImage} 
-                    onMaskChange={setMaskDataUrl} 
-                    brushSize={brushSize} 
-                    showMask={showMask}
+              </motion.div>
+            ) : isGenerating ? (
+              <motion.div 
+                key="generating"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex flex-col items-center justify-center text-center p-8"
+              >
+                <div className="relative w-32 h-32 mb-8">
+                  <motion.div 
+                    className="absolute inset-0 border-4 border-zinc-100 dark:border-zinc-800 rounded-full" 
                   />
+                  <motion.div 
+                    className="absolute inset-0 border-4 border-t-zinc-900 dark:border-t-zinc-100 rounded-full"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
+                  />
+                  <motion.div 
+                    className="absolute inset-0 m-auto w-16 h-16 bg-zinc-100 dark:bg-zinc-800 rounded-full flex items-center justify-center"
+                    animate={{ scale: [1, 1.1, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <Sparkles className="w-8 h-8 text-zinc-400 dark:text-zinc-500" />
+                  </motion.div>
                 </div>
-              ) : (
-                <div className="flex w-full h-full gap-4 max-w-7xl items-center justify-center">
-                  <div className="relative flex-1 h-full rounded-2xl overflow-hidden shadow-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-900/5">
-                    <Image
-                      src={originalImage.url}
-                      alt="Original"
-                      fill
-                      className="object-contain"
-                      unoptimized
-                    />
-                    <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-medium">Original</div>
+                <h3 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mb-3 tracking-tight">Creating Magic</h3>
+                <p className="text-zinc-500 dark:text-zinc-400 max-w-xs mx-auto leading-relaxed">{loadingMessage}</p>
+              </motion.div>
+            ) : displayImage && originalImage ? (
+              <motion.div
+                key="result"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="relative w-full h-full flex items-center justify-center p-4"
+              >
+                {comparisonMode === 'slider' ? (
+                  <div className="relative w-full h-full max-w-5xl shadow-2xl rounded-2xl overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
+                    <BeforeAfterSlider originalImage={originalImage} generatedImage={displayImage} />
                   </div>
-                  <div className="relative flex-1 h-full rounded-2xl overflow-hidden shadow-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-900/5">
-                    <Image
-                      src={displayImage.url}
-                      alt="Generated"
-                      fill
-                      className="object-contain"
-                      unoptimized
+                ) : comparisonMode === 'inpaint' ? (
+                  <div className="relative w-full h-full max-w-5xl shadow-2xl rounded-2xl overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
+                     <InpaintCanvas 
+                      key={clearMaskKey}
+                      image={displayImage} 
+                      onMaskChange={setMaskDataUrl} 
+                      brushSize={brushSize} 
+                      showMask={showMask}
                     />
-                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-md text-zinc-900 px-3 py-1 rounded-full text-xs font-medium">
-                      {isComparing ? 'Original Generation' : 'Generated'}
+                  </div>
+                ) : (
+                  <div className="flex w-full h-full gap-4 max-w-7xl items-center justify-center">
+                    <div className="relative flex-1 h-full rounded-2xl overflow-hidden shadow-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-900/5">
+                      <Image
+                        src={originalImage.url}
+                        alt="Original"
+                        fill
+                        className="object-contain"
+                        unoptimized
+                      />
+                      <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-medium">Original</div>
+                    </div>
+                    <div className="relative flex-1 h-full rounded-2xl overflow-hidden shadow-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-900/5">
+                      <Image
+                        src={displayImage.url}
+                        alt="Generated"
+                        fill
+                        className="object-contain"
+                        unoptimized
+                      />
+                      <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-md text-zinc-900 px-3 py-1 rounded-full text-xs font-medium">
+                        {isComparing ? 'Original Generation' : 'Generated'}
+                      </div>
                     </div>
                   </div>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div 
+                key="empty"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-600"
+              >
+                <div className="w-24 h-24 bg-zinc-100 dark:bg-zinc-900 rounded-3xl flex items-center justify-center mb-6 border border-zinc-200 dark:border-zinc-800 border-dashed">
+                  <ImageIcon className="w-10 h-10 opacity-50" />
                 </div>
-              )}
-            </motion.div>
-          ) : (
-            <motion.div 
-              key="empty"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-600"
-            >
-              <div className="w-24 h-24 bg-zinc-100 dark:bg-zinc-900 rounded-3xl flex items-center justify-center mb-6 border border-zinc-200 dark:border-zinc-800 border-dashed">
-                <ImageIcon className="w-10 h-10 opacity-50" />
-              </div>
-              <p className="text-lg font-medium text-zinc-500 dark:text-zinc-500">Ready to Create</p>
-              <p className="text-sm mt-2 max-w-xs text-center opacity-70">Upload a photo and configure your style to generate a professional headshot.</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <p className="text-lg font-medium text-zinc-500 dark:text-zinc-500">Ready to Create</p>
+                <p className="text-sm mt-2 max-w-xs text-center opacity-70">Upload a photo and configure your style to generate a professional headshot.</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Floating AI Command Palette */}

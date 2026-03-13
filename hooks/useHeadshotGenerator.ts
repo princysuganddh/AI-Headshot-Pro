@@ -6,19 +6,12 @@ import { useHeadshotActions } from './useHeadshotActions';
 
 export function useHeadshotGenerator() {
   const store = useCustomizationStore();
-  const getApiKey = () => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('gemini_api_key');
-      if (stored) return stored;
-    }
-    return process.env.NEXT_PUBLIC_GEMINI_API_KEY as string;
-  };
 
   // 1. Core State
   const state = useHeadshotState();
 
   // 2. Batch Processor
-  const batchProcessor = useBatchProcessor(getApiKey);
+  const batchProcessor = useBatchProcessor();
 
   // 3. Actions (API calls)
   const actions = useHeadshotActions(
@@ -41,8 +34,7 @@ export function useHeadshotGenerator() {
       setIsEditing: state.setIsEditing,
       setEditPrompt: state.setEditPrompt,
       setIsEnhancingPrompt: state.setIsEnhancingPrompt,
-    },
-    getApiKey
+    }
   );
 
   // 4. File & Webcam Handlers

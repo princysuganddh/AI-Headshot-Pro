@@ -2,6 +2,7 @@ import { ImageState } from '@/lib/types';
 
 export interface CustomizationState {
   // Core Selection
+  selectedModel: string;
   selectedStyle: string;
   customStyleText: string;
   selectedAttire: string;

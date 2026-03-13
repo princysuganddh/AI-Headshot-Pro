@@ -1,162 +1,98 @@
-import { GoogleGenAI, Type } from '@google/genai';
-import { ImageState, GeminiPart } from '@/lib/types';
-import { fileToBase64, base64ToImageState } from '@/lib/services/imageService';
+import { ImageState } from '@/lib/types';
+import { base64ToImageState } from '@/lib/services/imageService';
+import {
+  generateHeadshotAction,
+  editHeadshotAction,
+  enhancePromptAction,
+  removeBackgroundAction
+} from '@/app/actions/geminiActions';
 
 export const generateHeadshotImage = async (
-  apiKey: string,
   prompt: string,
   sourceImage: ImageState,
   referenceImage: ImageState | null,
   wardrobeImage: ImageState | null,
-  aspectRatio: string = '1:1'
+  aspectRatio: string = '1:1',
+  imageSize: string = '1K',
+  selectedModel?: string
 ): Promise<ImageState> => {
-  const ai = new GoogleGenAI({ apiKey });
-  
-  const sourceBase64 = await fileToBase64(sourceImage.file);
-  const parts: GeminiPart[] = [
-    {
-      inlineData: {
-        data: sourceBase64,
-        mimeType: sourceImage.mimeType,
-      },
-    },
-  ];
+  const formData = new FormData();
+  formData.append('prompt', prompt);
+  formData.append('sourceImage', sourceImage.file);
+  if (referenceImage) formData.append('referenceImage', referenceImage.file);
+  if (wardrobeImage) formData.append('wardrobeImage', wardrobeImage.file);
+  formData.append('aspectRatio', aspectRatio);
+  formData.append('imageSize', imageSize);
+  if (selectedModel) formData.append('selectedModel', selectedModel);
 
-  if (referenceImage) {
-    const refBase64 = await fileToBase64(referenceImage.file);
-    parts.push({
-      inlineData: {
-        data: refBase64,
-        mimeType: referenceImage.mimeType,
-      },
-    });
+  const result = await generateHeadshotAction(formData);
+
+  if ('error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
+    if (result.error === 'MODEL_NOT_FOUND') throw new Error('MODEL_NOT_FOUND');
   }
 
-  if (wardrobeImage) {
-    const wardBase64 = await fileToBase64(wardrobeImage.file);
-    parts.push({
-      inlineData: {
-        data: wardBase64,
-        mimeType: wardrobeImage.mimeType,
-      },
-    });
-  }
-
-  parts.push({ text: prompt });
-
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash-image',
-    contents: {
-      parts,
-    },
-    config: {
-      imageConfig: {
-        aspectRatio: aspectRatio,
-      }
-    }
-  });
-
-  for (const part of response.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
-      return base64ToImageState(part.inlineData.data, part.inlineData.mimeType, `generated-${Date.now()}.png`);
-    }
-  }
-
-  throw new Error('No image was generated. Please try again.');
+  // @ts-ignore
+  return base64ToImageState(result.base64, result.mimeType, `generated-${Date.now()}.png`);
 };
 
 export const editHeadshotImage = async (
-  apiKey: string,
   prompt: string,
   sourceImage: ImageState,
-  maskDataUrl?: string
+  maskDataUrl?: string,
+  imageSize: string = '1K',
+  selectedModel?: string
 ): Promise<ImageState> => {
-  const ai = new GoogleGenAI({ apiKey });
-  
-  const sourceBase64 = await fileToBase64(sourceImage.file);
-  const parts: GeminiPart[] = [
-    {
-      inlineData: {
-        data: sourceBase64,
-        mimeType: sourceImage.mimeType,
-      },
-    },
-  ];
+  const formData = new FormData();
+  formData.append('prompt', prompt);
+  formData.append('sourceImage', sourceImage.file);
+  if (maskDataUrl) formData.append('maskDataUrl', maskDataUrl);
+  formData.append('imageSize', imageSize);
+  if (selectedModel) formData.append('selectedModel', selectedModel);
 
-  if (maskDataUrl) {
-    const maskMatch = maskDataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
-    if (maskMatch) {
-      parts.push({
-        inlineData: {
-          data: maskMatch[2],
-          mimeType: maskMatch[1],
-        },
-      });
-    }
+  const result = await editHeadshotAction(formData);
+
+  if ('error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
+    if (result.error === 'MODEL_NOT_FOUND') throw new Error('MODEL_NOT_FOUND');
   }
 
-  parts.push({ text: prompt });
-
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash-image',
-    contents: {
-      parts,
-    },
-  });
-
-  for (const part of response.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
-      return base64ToImageState(part.inlineData.data, part.inlineData.mimeType, `edited-${Date.now()}.png`);
-    }
-  }
-
-  throw new Error('No image was generated during editing. Please try again.');
+  // @ts-ignore
+  return base64ToImageState(result.base64, result.mimeType, `edited-${Date.now()}.png`);
 };
 
-
-
 export const enhancePromptText = async (
-  apiKey: string,
   currentPrompt: string
 ): Promise<string> => {
-  const ai = new GoogleGenAI({ apiKey });
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-flash-preview',
-    contents: `You are an expert photographer and AI prompt engineer. Rewrite the following image editing instruction to be more descriptive, detailed, and optimized for photorealistic results. Focus on lighting, texture, and realism. Output ONLY the enhanced prompt text, no explanations. Input: "${currentPrompt}"`,
-  });
-  
-  return response.text ? response.text.trim() : currentPrompt;
+  const result = await enhancePromptAction(currentPrompt);
+
+  if (typeof result === 'object' && result !== null && 'error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
+    if (result.error === 'MODEL_NOT_FOUND') throw new Error('MODEL_NOT_FOUND');
+  }
+
+  return result as string;
 };
 
 export const removeBackgroundImage = async (
-  apiKey: string,
-  sourceImage: ImageState
+  sourceImage: ImageState,
+  selectedModel?: string
 ): Promise<ImageState> => {
-  const ai = new GoogleGenAI({ apiKey });
-  
-  const prompt = "Remove the background from this image. Make the background pure white. Keep the subject sharp and detailed.";
-  const sourceBase64 = await fileToBase64(sourceImage.file);
+  const formData = new FormData();
+  formData.append('sourceImage', sourceImage.file);
+  if (selectedModel) formData.append('selectedModel', selectedModel);
 
-  const result = await ai.models.generateContent({
-    model: "gemini-2.5-flash-image",
-    contents: {
-      parts: [
-        { text: prompt },
-        {
-          inlineData: {
-            mimeType: sourceImage.mimeType,
-            data: sourceBase64
-          }
-        }
-      ]
-    }
-  });
+  const result = await removeBackgroundAction(formData);
 
-  for (const part of result.candidates?.[0]?.content?.parts || []) {
-    if (part.inlineData && part.inlineData.data && part.inlineData.mimeType) {
-      return base64ToImageState(part.inlineData.data, part.inlineData.mimeType, `nobg-${Date.now()}.png`);
-    }
+  if ('error' in result) {
+    if (result.error === 'API_KEY_INVALID') throw new Error('API key not valid');
+    if (result.error === 'QUOTA_EXHAUSTED') throw new Error('QUOTA_EXHAUSTED');
+    if (result.error === 'MODEL_NOT_FOUND') throw new Error('MODEL_NOT_FOUND');
   }
 
-  throw new Error('No image was generated during background removal.');
+  // @ts-ignore
+  return base64ToImageState(result.base64, result.mimeType, `nobg-${Date.now()}.png`);
 };

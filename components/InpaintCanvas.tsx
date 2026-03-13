@@ -1,55 +1,64 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import NextImage from 'next/image';
 import { ZoomIn, ZoomOut, Maximize, Undo2, Redo2, Move } from 'lucide-react';
 import { ImageState } from '@/lib/types';
 import { useLanguage } from './LanguageContext';
 import { useInpaintCanvas } from '@/hooks/useInpaintCanvas';
 
+export interface InpaintCanvasHandle {
+  getMaskDataUrl: () => string | null;
+}
+
 interface InpaintCanvasProps {
   image: ImageState;
   onMaskChange: (mask: string | null) => void;
   brushSize?: number;
   showMask?: boolean;
-  key?: number; // Force re-mount on clear
 }
 
-export function InpaintCanvas({ image, onMaskChange, brushSize = 40, showMask = true }: InpaintCanvasProps) {
-  const { t } = useLanguage();
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [cursorPos, setCursorPos] = useState({ x: -100, y: -100 });
-  const [showCursor, setShowCursor] = useState(false);
+export const InpaintCanvas = forwardRef<InpaintCanvasHandle, InpaintCanvasProps>(
+  ({ image, onMaskChange, brushSize = 40, showMask = true }, ref) => {
+    const { t } = useLanguage();
+    const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [cursorPos, setCursorPos] = useState({ x: -100, y: -100 });
+    const [showCursor, setShowCursor] = useState(false);
 
-  // Load image dimensions
-  useEffect(() => {
-    const img = new Image();
-    img.onload = () => {
-      setDimensions({ width: img.width, height: img.height });
-    };
-    img.src = image.url;
-  }, [image]);
+    // Load image dimensions
+    useEffect(() => {
+      const img = new Image();
+      img.onload = () => {
+        setDimensions({ width: img.width, height: img.height });
+      };
+      img.src = image.url;
+    }, [image]);
 
-  const {
-    canvasRef,
-    startDrawing,
-    draw,
-    stopDrawing,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-    scale,
-    offset,
-    zoomIn,
-    zoomOut,
-    resetZoom,
-    isPanning
-  } = useInpaintCanvas({
-    width: dimensions.width,
-    height: dimensions.height,
-    onMaskChange,
-    brushSize
-  });
+    const {
+      canvasRef,
+      startDrawing,
+      draw,
+      stopDrawing,
+      undo,
+      redo,
+      getMaskDataUrl,
+      canUndo,
+      canRedo,
+      scale,
+      offset,
+      zoomIn,
+      zoomOut,
+      resetZoom,
+      isPanning
+    } = useInpaintCanvas({
+      width: dimensions.width,
+      height: dimensions.height,
+      onMaskChange,
+      brushSize
+    });
+
+    useImperativeHandle(ref, () => ({
+      getMaskDataUrl
+    }));
 
   // Update cursor position
   const handleMouseMove = (e: React.MouseEvent) => {
@@ -185,4 +194,6 @@ export function InpaintCanvas({ image, onMaskChange, brushSize = 40, showMask = 
       )}
     </div>
   );
-}
+});
+
+InpaintCanvas.displayName = 'InpaintCanvas';

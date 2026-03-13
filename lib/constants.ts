@@ -15,16 +15,23 @@ export const STYLES = [
   { id: 'candid-smartphone', name: 'Candid Smartphone', description: 'Mimics a modern smartphone portrait mode, natural and approachable' },
   { id: 'vintage-film', name: '35mm Vintage Film', description: 'Analog photography aesthetic, Kodak Portra colors, natural halation' },
   { id: 'raw-documentary', name: 'Raw Documentary', description: 'Unedited, photojournalistic style, natural window light, highly realistic' },
+  { id: 'soft-glamour', name: 'Soft Glamour', description: 'Soft lighting, elegant styling, beauty portrait aesthetic' },
+  { id: 'school-portrait', name: 'School Portrait', description: 'Classic school photo backdrop, bright and cheerful' },
+  { id: 'playful-studio', name: 'Playful Studio', description: 'Bright colors, fun atmosphere, perfect for kids' },
   { id: 'custom', name: 'Custom Style...', description: 'Describe your own unique style' },
 ];
 
 export const ATTIRE_OPTIONS = [
   { id: 'default', name: 'Default (Matches Style)' },
   { id: 'suit', name: 'Suit & Tie' },
+  { id: 'business-suit-womens', name: 'Women\'s Business Suit' },
   { id: 'blazer', name: 'Blazer & Open Collar' },
+  { id: 'blouse', name: 'Silk Blouse' },
   { id: 'turtleneck', name: 'Turtleneck' },
   { id: 'casual', name: 'Smart Casual' },
   { id: 'dress', name: 'Formal Dress' },
+  { id: 'sundress', name: 'Summer Dress' },
+  { id: 'cardigan', name: 'Cardigan Sweater' },
   { id: 'scrubs', name: 'Medical Scrubs' },
   { id: 'academic', name: 'Academic Gown' },
   { id: 'leather', name: 'Leather Jacket' },
@@ -34,6 +41,9 @@ export const ATTIRE_OPTIONS = [
   { id: 't-shirt', name: 'Plain T-Shirt' },
   { id: 'hoodie', name: 'Tech Hoodie' },
   { id: 'chef', name: 'Chef Coat' },
+  { id: 'school-uniform', name: 'School Uniform' },
+  { id: 'kids-tshirt', name: 'Kids Graphic T-Shirt' },
+  { id: 'party-dress', name: 'Kids Party Dress' },
   { id: 'custom', name: 'Custom Attire...' },
 ];
 
@@ -68,9 +78,12 @@ export const BACKGROUND_OPTIONS = [
   { id: 'modern-office', name: 'Modern Office', description: 'Bright, contemporary office space with glass walls' },
   { id: 'solid-gray', name: 'Solid Gray Studio', description: 'Clean, neutral gray seamless paper backdrop' },
   { id: 'solid-white', name: 'Solid White Studio', description: 'Pure white seamless paper backdrop, high key lighting' },
+  { id: 'soft-pastel', name: 'Soft Pastel Studio', description: 'Soft, warm pastel colored seamless backdrop' },
   { id: 'cozy-cafe', name: 'Cozy Cafe', description: 'Warm, inviting coffee shop interior with soft lighting' },
+  { id: 'living-room', name: 'Cozy Living Room', description: 'Warm, comfortable home interior with soft natural light' },
   { id: 'high-rise', name: 'High-rise Window', description: 'City skyline view through a large office window' },
   { id: 'outdoor-nature', name: 'Outdoor Nature', description: 'Lush green trees and natural sunlight' },
+  { id: 'playground', name: 'Playground / Park', description: 'Sunny outdoor park, perfect for kids' },
   { id: 'bookshelf', name: 'Library / Bookshelf', description: 'Classic wooden bookshelves filled with books' },
   { id: 'industrial', name: 'Industrial Loft', description: 'Exposed brick walls, large windows, and concrete floors' },
   { id: 'gradient', name: 'Subtle Gradient', description: 'A smooth, professional color gradient background' },
@@ -92,6 +105,7 @@ export const EYEWEAR_OPTIONS = [
   { id: 'sunglasses', name: 'Sunglasses (Outdoor only)' },
   { id: 'aviators', name: 'Aviator Sunglasses' },
   { id: 'cat-eye', name: 'Cat-Eye Frames' },
+  { id: 'kids-glasses', name: 'Colorful Kids Glasses' },
   { id: 'custom', name: 'Custom Eyewear...' },
 ];
 
@@ -107,9 +121,15 @@ export const HAIRSTYLE_OPTIONS = [
   { id: 'side-part', name: 'Side Part' },
   { id: 'messy', name: 'Messy Texture' },
   { id: 'bob-cut', name: 'Bob Cut' },
+  { id: 'pixie-cut', name: 'Pixie Cut' },
   { id: 'bald', name: 'Bald / Shaved Head' },
   { id: 'ponytail', name: 'High Ponytail' },
+  { id: 'updo', name: 'Elegant Updo' },
   { id: 'braids', name: 'Braided Hair' },
+  { id: 'french-braid', name: 'French Braid' },
+  { id: 'pigtails', name: 'Pigtails' },
+  { id: 'kids-bowl-cut', name: 'Kids Bowl Cut' },
+  { id: 'half-up', name: 'Half-Up Half-Down' },
   { id: 'custom', name: 'Custom Hairstyle...' },
 ];
 
@@ -121,11 +141,13 @@ export const POSE_OPTIONS = [
   { id: 'over-shoulder', name: 'Looking Over Shoulder' },
   { id: 'tilted', name: 'Tilted Head (Friendly)' },
   { id: 'arms-crossed', name: 'Arms Crossed (Confident)' },
+  { id: 'hands-on-hips', name: 'Hands on Hips (Playful)' },
   { id: 'chin-rest', name: 'Chin Rested on Hand' },
   { id: 'low-angle', name: 'Low Angle (Authoritative)' },
   { id: 'high-angle', name: 'High Angle (Approachable)' },
   { id: 'walking', name: 'Mid-Stride Walking' },
   { id: 'leaning', name: 'Leaning on Desk/Wall' },
+  { id: 'candid-laughing', name: 'Candid Laughing' },
   { id: 'custom', name: 'Custom Pose...' },
 ];
 

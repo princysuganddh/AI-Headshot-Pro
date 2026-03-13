@@ -34,7 +34,7 @@ export function BatchProcessor({
     : 0;
 
   return (
-    <div className="w-full h-full flex flex-col bg-zinc-50 dark:bg-zinc-900/50 rounded-3xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+    <div className="w-full flex-1 flex flex-col bg-zinc-50 dark:bg-zinc-900/50 rounded-3xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
       {/* Header */}
       <div className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between bg-white dark:bg-zinc-900">
         <div>

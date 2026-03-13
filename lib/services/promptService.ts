@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { 
   STYLES, 
   ATTIRE_OPTIONS, 
@@ -12,36 +13,44 @@ import {
 } from '@/lib/constants';
 import { CustomizationState } from '@/types/customization';
 
-// Define a subset of CustomizationState that is needed for prompt generation
-// This allows passing either the full store or a config object
-export type PromptConfig = Pick<CustomizationState, 
-  'selectedStyle' | 'customStyleText' | 
-  'selectedAttire' | 'customAttireText' | 
-  'selectedColor' | 'customColorText' | 
-  'selectedBackground' | 'customBackgroundText' | 
-  'selectedRatio' |
-  'selectedEyewear' | 'customEyewearText' | 
-  'selectedHairstyle' | 'customHairstyleText' | 
-  'selectedPose' | 'customPoseText' | 
-  'selectedLighting' | 'customLightingText' | 
-  'lightingDirection' | 
-  'appearanceHints' | 
-  'expressionIntensity' | 
-  'skinSmoothing' | 
-  'teethWhitening' | 
-  'eyeBrightening' | 
-  'backgroundBlur' | 
-  'lightingWarmth' | 
-  'filmGrain' | 
-  'realismLevel' | 
-  'selectedCamera' | 
-  'selectedTexture' | 
-  'referenceImage' | 
-  'wardrobeImage'
->;
+export const PromptConfigSchema = z.object({
+  selectedStyle: z.string(),
+  customStyleText: z.string().optional(),
+  selectedAttire: z.string(),
+  customAttireText: z.string().optional(),
+  selectedColor: z.string(),
+  customColorText: z.string().optional(),
+  selectedBackground: z.string(),
+  customBackgroundText: z.string().optional(),
+  selectedRatio: z.string(),
+  selectedEyewear: z.string(),
+  customEyewearText: z.string().optional(),
+  selectedHairstyle: z.string(),
+  customHairstyleText: z.string().optional(),
+  selectedPose: z.string(),
+  customPoseText: z.string().optional(),
+  selectedLighting: z.string(),
+  customLightingText: z.string().optional(),
+  lightingDirection: z.enum(['left', 'right', 'center']),
+  appearanceHints: z.string().optional(),
+  expressionIntensity: z.number().min(0).max(100),
+  skinSmoothing: z.number().min(0).max(100),
+  teethWhitening: z.number().min(0).max(100),
+  eyeBrightening: z.number().min(0).max(100),
+  backgroundBlur: z.number().min(0).max(100),
+  lightingWarmth: z.number().min(-50).max(50),
+  filmGrain: z.number().min(0).max(100),
+  realismLevel: z.number().min(0).max(100),
+  selectedCamera: z.string(),
+  selectedTexture: z.string(),
+  referenceImage: z.any().nullable().optional(), // ImageState
+  wardrobeImage: z.any().nullable().optional() // ImageState
+});
+
+export type PromptConfig = z.infer<typeof PromptConfigSchema>;
 
 export function extractPromptConfig(state: CustomizationState): PromptConfig {
-  return {
+  const config = {
     selectedStyle: state.selectedStyle,
     customStyleText: state.customStyleText,
     selectedAttire: state.selectedAttire,
@@ -74,6 +83,9 @@ export function extractPromptConfig(state: CustomizationState): PromptConfig {
     referenceImage: state.referenceImage,
     wardrobeImage: state.wardrobeImage
   };
+  
+  // Validate against schema
+  return PromptConfigSchema.parse(config);
 }
 
 export function constructHeadshotPrompt(config: PromptConfig): string {
@@ -86,156 +98,163 @@ export function constructHeadshotPrompt(config: PromptConfig): string {
   const poseObj = POSE_OPTIONS.find(p => p.id === config.selectedPose);
   const lightingObj = LIGHTING_PRESETS.find(l => l.id === config.selectedLighting);
 
-  let prompt = `Transform this casual selfie into a professional headshot. `;
-  
+  let promptParts: string[] = [];
+
+  // --- 1. Core Instruction ---
+  promptParts.push("Generate a hyper-realistic, professional headshot of the subject provided in the source image.");
+  promptParts.push("Maintain the subject's facial features, identity, and ethnicity with absolute precision.");
+
+  // --- 2. Reference Images ---
   if (config.referenceImage) {
-    prompt += `Use the second image provided as a STYLE REFERENCE. Adopt the lighting, color grading, background vibe, and overall aesthetic of the reference image, but keep the subject from the first image. `;
+    promptParts.push("STYLE REFERENCE: Adopt the lighting, color grading, composition, and overall vibe of the second image provided. Do NOT copy the face from the reference.");
   }
-
   if (config.wardrobeImage) {
-    prompt += `Use the third image provided as a WARDROBE REFERENCE. The subject in the headshot should be wearing the EXACT clothing shown in this image. Match the style, color, and texture of the clothing perfectly. `;
+    promptParts.push("WARDROBE REFERENCE: The subject must be wearing the EXACT clothing shown in the third image provided. Match the fabric, texture, color, and fit perfectly.");
   }
 
+  // --- 3. Style & Aesthetic ---
   if (config.selectedStyle === 'custom' && config.customStyleText) {
-    prompt += `Style: ${config.customStyleText}. `;
+    promptParts.push(`STYLE: ${config.customStyleText}.`);
   } else {
-    prompt += `Style: ${styleObj?.name} - ${styleObj?.description}. `;
-  }
-  
-  if (config.selectedAttire === 'custom' && config.customAttireText) {
-    prompt += `Attire: ${config.customAttireText}. `;
-  } else if (config.selectedAttire !== 'default') {
-    prompt += `Attire: ${attireObj?.name}. `;
-  }
-  
-  if (config.selectedColor === 'custom' && config.customColorText) {
-    prompt += `Color Palette: ${config.customColorText}. `;
-  } else if (config.selectedColor !== 'default') {
-    prompt += `Color Palette: ${colorObj?.name}. `;
-  }
-  
-  if (config.selectedBackground === 'custom' && config.customBackgroundText) {
-    prompt += `Background Environment: ${config.customBackgroundText}. `;
-  } else if (config.selectedBackground !== 'default') {
-    prompt += `Background Environment: ${backgroundObj?.name} - ${backgroundObj?.description}. `;
-  }
-  
-  if (config.selectedEyewear === 'custom' && config.customEyewearText) {
-    prompt += `Eyewear: ${config.customEyewearText}. `;
-  } else if (config.selectedEyewear !== 'none') {
-    prompt += `Eyewear: ${eyewearObj?.name}. `;
-  }
-  
-  if (config.selectedHairstyle === 'custom' && config.customHairstyleText) {
-    prompt += `Hairstyle: ${config.customHairstyleText}. `;
-  } else if (config.selectedHairstyle !== 'original') {
-    prompt += `Hairstyle: ${hairstyleObj?.name}. `;
-  }
-  
-  if (config.selectedPose === 'custom' && config.customPoseText) {
-    prompt += `Pose: ${config.customPoseText}. `;
-  } else if (config.selectedPose !== 'original') {
-    prompt += `Pose: ${poseObj?.name}. `;
+    promptParts.push(`STYLE: ${styleObj?.name} - ${styleObj?.description}.`);
   }
 
-  // Lighting Studio Logic
-  if (config.selectedLighting === 'custom' && config.customLightingText) {
-    prompt += `Lighting Setup: ${config.customLightingText}. `;
-  } else {
-    prompt += `Lighting Setup: ${lightingObj?.name} (${lightingObj?.description}). `;
+  // --- 4. Subject Details ---
+  let subjectDetails = "SUBJECT DETAILS: ";
+  if (config.selectedAttire === 'custom' && config.customAttireText) {
+    subjectDetails += `Attire: ${config.customAttireText}. `;
+  } else if (config.selectedAttire !== 'default') {
+    subjectDetails += `Attire: ${attireObj?.name}. `;
   }
-  
-  if (config.lightingDirection === 'left') {
-    prompt += `The primary light source should be positioned to the LEFT of the subject, creating shadows on the right side. `;
-  } else if (config.lightingDirection === 'right') {
-    prompt += `The primary light source should be positioned to the RIGHT of the subject, creating shadows on the left side. `;
-  } else {
-    prompt += `The primary light source should be positioned directly in FRONT of the subject for even, balanced lighting. `;
+
+  if (config.selectedColor === 'custom' && config.customColorText) {
+    subjectDetails += `Color Palette: ${config.customColorText}. `;
+  } else if (config.selectedColor !== 'default') {
+    subjectDetails += `Color Palette: ${colorObj?.name}. `;
+  }
+
+  if (config.selectedEyewear === 'custom' && config.customEyewearText) {
+    subjectDetails += `Eyewear: ${config.customEyewearText}. `;
+  } else if (config.selectedEyewear !== 'none') {
+    subjectDetails += `Eyewear: ${eyewearObj?.name}. `;
+  }
+
+  if (config.selectedHairstyle === 'custom' && config.customHairstyleText) {
+    subjectDetails += `Hairstyle: ${config.customHairstyleText}. `;
+  } else if (config.selectedHairstyle !== 'original') {
+    subjectDetails += `Hairstyle: ${hairstyleObj?.name}. `;
   }
 
   if (config.appearanceHints && config.appearanceHints.trim()) {
-    prompt += `Subject Appearance Hints (CRITICAL to maintain likeness): ${config.appearanceHints.trim()}. `;
+    subjectDetails += `Additional Hints: ${config.appearanceHints.trim()}. `;
+  }
+  promptParts.push(subjectDetails);
+
+  // --- 5. Pose & Expression ---
+  let poseExpression = "POSE & EXPRESSION: ";
+  if (config.selectedPose === 'custom' && config.customPoseText) {
+    poseExpression += `Pose: ${config.customPoseText}. `;
+  } else if (config.selectedPose !== 'original') {
+    poseExpression += `Pose: ${poseObj?.name}. `;
   }
 
-  // Background Blur Logic
-  if (config.backgroundBlur < 20) {
-    prompt += `Background should be sharp and in focus. `;
-  } else if (config.backgroundBlur < 40) {
-    prompt += `Background should have a slight depth of field. `;
-  } else if (config.backgroundBlur < 60) {
-    prompt += `Background should have moderate blur and bokeh. `;
-  } else if (config.backgroundBlur < 80) {
-    prompt += `Background should have strong blur and creamy bokeh. `;
-  } else {
-    prompt += `Background should have extreme blur, completely out of focus. `;
-  }
-
-  if (config.backgroundBlur > 0) {
-    prompt += `Use optical depth of field, realistic bokeh, shot at f/${(100 - config.backgroundBlur) / 10 + 1.2}. `;
-  }
-
-  // Lighting Warmth Logic (-50 to 50)
-  if (config.lightingWarmth < -20) {
-    prompt += `Lighting should be cool, crisp, with slight bluish tones. `;
-  } else if (config.lightingWarmth > 20) {
-    prompt += `Lighting should be warm, golden hour, with amber tones. `;
-  } else {
-    prompt += `Lighting should be neutral and natural white. `;
-  }
-
-  // Expression Logic (0 to 100)
+  // Expression Logic
   if (config.expressionIntensity < 20) {
-    prompt += `Expression should be very serious, editorial, and intense. `;
+    poseExpression += `Expression: Very serious, intense, editorial gaze. `;
   } else if (config.expressionIntensity < 40) {
-    prompt += `Expression should be neutral, professional, and calm. `;
+    poseExpression += `Expression: Neutral, calm, professional confidence. `;
   } else if (config.expressionIntensity < 60) {
-    prompt += `Expression should have a subtle, approachable smile. `;
+    poseExpression += `Expression: Subtle, approachable, soft smile (Duchenne smile). `;
   } else if (config.expressionIntensity < 80) {
-    prompt += `Expression should have a warm, friendly smile. `;
+    poseExpression += `Expression: Warm, friendly, engaging smile showing teeth. `;
   } else {
-    prompt += `Expression should have a big, joyful, radiant smile. `;
+    poseExpression += `Expression: Big, joyful, radiant, enthusiastic smile. `;
   }
+  promptParts.push(poseExpression);
 
-  // Retouching Logic
-  if (config.skinSmoothing > 20) {
-    prompt += `Apply subtle skin retouching for a smooth, professional look while maintaining natural skin texture and pores. `;
-  }
-  if (config.teethWhitening > 20) {
-    prompt += `Subtly brighten teeth for a clean, professional smile. `;
-  }
-  if (config.eyeBrightening > 20) {
-    prompt += `Subtly enhance and brighten the eyes to make them look sharp and engaging. `;
+  // --- 6. Environment & Background ---
+  let environment = "ENVIRONMENT: ";
+  if (config.selectedBackground === 'custom' && config.customBackgroundText) {
+    environment += `${config.customBackgroundText}. `;
+  } else if (config.selectedBackground !== 'default') {
+    environment += `${backgroundObj?.name} - ${backgroundObj?.description}. `;
   }
   
-  if (config.filmGrain > 0) {
-    prompt += `ISO ${config.filmGrain * 16}, visible film grain, analog noise, 35mm photography. `;
+  // Background Blur
+  if (config.backgroundBlur < 20) {
+    environment += `Background focus: Sharp and detailed. `;
+  } else if (config.backgroundBlur < 40) {
+    environment += `Background focus: Slight depth of field separation. `;
+  } else if (config.backgroundBlur < 60) {
+    environment += `Background focus: Moderate blur (f/2.8). `;
+  } else if (config.backgroundBlur < 80) {
+    environment += `Background focus: Strong bokeh (f/1.8). `;
+  } else {
+    environment += `Background focus: Creamy, abstract bokeh (f/1.2). `;
+  }
+  promptParts.push(environment);
+
+  // --- 7. Lighting ---
+  let lighting = "LIGHTING: ";
+  if (config.selectedLighting === 'custom' && config.customLightingText) {
+    lighting += `${config.customLightingText}. `;
+  } else {
+    lighting += `${lightingObj?.name} (${lightingObj?.description}). `;
   }
 
-  // Realism & Camera Logic (The "Nano Banana" Upgrade)
+  if (config.lightingDirection === 'left') {
+    lighting += `Direction: Key light from the LEFT, creating modeling shadows on the right. `;
+  } else if (config.lightingDirection === 'right') {
+    lighting += `Direction: Key light from the RIGHT, creating modeling shadows on the left. `;
+  } else {
+    lighting += `Direction: Frontal butterfly lighting, even and flattering. `;
+  }
+
+  // Lighting Warmth
+  if (config.lightingWarmth < -20) {
+    lighting += `Temperature: Cool, crisp, 5600K-6500K. `;
+  } else if (config.lightingWarmth > 20) {
+    lighting += `Temperature: Warm, golden, 3200K-4000K. `;
+  } else {
+    lighting += `Temperature: Neutral daylight, 5000K. `;
+  }
+  promptParts.push(lighting);
+
+  // --- 8. Technical Specs (Realism) ---
+  let techSpecs = "TECHNICAL SPECS: ";
   const cameraObj = CAMERA_PRESETS.find(c => c.id === config.selectedCamera);
   const textureObj = TEXTURE_OPTIONS.find(t => t.id === config.selectedTexture);
 
   if (config.selectedCamera !== 'default' && cameraObj) {
-    prompt += `PHOTOGRAPHY SPECS: Shot on ${cameraObj.name}. ${cameraObj.description}. `;
+    techSpecs += `Camera: ${cameraObj.name}. ${cameraObj.description}. `;
   }
 
   if (config.selectedTexture !== 'smooth' && textureObj) {
-    prompt += `TEXTURE & DETAILS: ${textureObj.prompt}. `;
+    techSpecs += `Texture: ${textureObj.prompt}. `;
   }
 
   if (config.realismLevel > 60) {
-    prompt += `Shot on Phase One XF IQ4 150MP. Aperture f/2.8 for natural focus falloff. ISO 100. `;
-    prompt += `Ultra-high frequency skin texture, visible pores, micro-contrast, natural skin scattering (subsurface scattering), slight facial asymmetry. The skin must NOT look plastic or airbrushed. `;
-    prompt += `LIGHTING QUALITY: Soft, diffused lighting with natural catchlights in the eyes. Avoid harsh highlights. `;
+    techSpecs += `Quality: 8k resolution, raw photo, hyper-realistic, highly detailed skin texture (pores, micro-details), natural subsurface scattering. NO airbrushing. `;
   } else if (config.realismLevel > 30) {
-    prompt += `Shot on Sony A7R IV. High resolution, sharp focus on eyes. Natural skin texture. `;
+    techSpecs += `Quality: High resolution, professional photography, natural skin finish. `;
   } else {
-    prompt += `High quality professional headshot, 8k resolution, photorealistic. `;
+    techSpecs += `Quality: Professional headshot, polished look. `;
   }
 
-  // Final Instructions & Negative Constraints
-  prompt += `CRITICAL INSTRUCTIONS: Maintain the facial features and identity of the subject exactly. Change clothing and background to match the description. `;
-  prompt += `NEGATIVE PROMPT (Avoid these traits): Plastic skin, 3D render, CGI, cartoon, illustration, anime, airbrushed, over-smoothed, wax figure, blurry, distorted, extra fingers, bad anatomy, oversaturated, watermark, text, signature. `;
+  if (config.filmGrain > 0) {
+    techSpecs += `Effect: ISO ${config.filmGrain * 16}, visible film grain, analog aesthetic. `;
+  }
+  promptParts.push(techSpecs);
 
-  return prompt;
+  // --- 9. Retouching Instructions ---
+  let retouching = "RETOUCHING: ";
+  if (config.skinSmoothing > 20) retouching += "Subtle skin smoothing (retain texture). ";
+  if (config.teethWhitening > 20) retouching += "Natural teeth whitening. ";
+  if (config.eyeBrightening > 20) retouching += "Eye brightening and sharpening. ";
+  if (retouching !== "RETOUCHING: ") promptParts.push(retouching);
+
+  // --- 10. Negative Prompt ---
+  promptParts.push("NEGATIVE PROMPT: cartoon, illustration, anime, 3d render, plastic skin, wax figure, distorted face, bad anatomy, extra fingers, missing limbs, blur, noise, watermark, text, signature, oversaturated, low quality, pixelated, ugly, deformed.");
+
+  return promptParts.join("\n\n");
 }

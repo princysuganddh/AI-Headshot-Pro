@@ -83,7 +83,7 @@ export function CommandPalette({
   };
 
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-[95%] max-w-3xl z-30">
+    <div className="w-full px-4 pb-6 absolute bottom-4 left-0 md:bottom-6 md:left-1/2 md:-translate-x-1/2 md:w-[95%] max-w-3xl z-30 shrink-0">
       <div className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800/80 rounded-3xl shadow-2xl p-4 flex flex-col gap-4">
         
         {/* History Strip (if edits exist) */}
